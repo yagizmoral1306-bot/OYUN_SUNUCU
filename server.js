@@ -56,7 +56,11 @@ async function mongoBaglan() {
   if (!MONGODB_URI) return null;
   if (mongoKoleksiyon) return mongoKoleksiyon;
 
-  const client = new MongoClient(MONGODB_URI);
+  const client = new MongoClient(MONGODB_URI, {
+    tls: true,
+    tlsAllowInvalidCertificates: false,
+    serverSelectionTimeoutMS: 10000
+  });
   await client.connect();
   const db = client.db("oyun_sunucu");
   mongoKoleksiyon = db.collection("oyun_verileri");
