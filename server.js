@@ -6,7 +6,7 @@ const crypto = require("crypto");
 const PORT = 3000;
 const KLASOR = __dirname;
 const DB_DOSYASI = path.join(KLASOR, "veritabani.json");
-const ADMIN_ANAHTARI = "admin123"; // İstersen burayı kendi şifrenle değiştir
+const ADMIN_ANAHTARI = process.env.ADMIN_KEY
 
 const GUNCEL_FIYAT = 13;
 const FIYAT_SURUMU = "fiyat_13_v2";
