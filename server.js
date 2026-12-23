@@ -20,9 +20,9 @@ let onbellekDb = null;
 
 function varsayilanVeritabani() {
   return {
-    kullanicilar: {}, // kullaniciAdi -> { sifreHash, telefon, ipListesi, engelli, durum }
-    pazar: [],       // { id, satici, adet, birimFiyat, olusturmaZamani }
-    islemLoglari: [] // { zaman, ip, kullanici, aksiyon }
+    kullanicilar: {},
+    pazar: [],
+    islemLoglari: []
   };
 }
 
@@ -60,6 +60,7 @@ async function mongoBaglan() {
   await client.connect();
   const db = client.db("oyun_sunucu");
   mongoKoleksiyon = db.collection("oyun_verileri");
+  console.log("MongoDB Atlas baglantisi basarili.");
 
   const mevcut = await mongoKoleksiyon.findOne({ _id: "ana_veritabani" });
   if (!mevcut) {
@@ -182,6 +183,13 @@ function vergiHesapla(birimFiyat) {
   return { vergi, net };
 }
 
+function adminYetkiliMi(req, govde) {
+  const baslikAnahtar = req.headers["x-admin-key"];
+  const govdeAnahtar = govde && govde.adminAnahtari;
+  const gelen = String(baslikAnahtar || govdeAnahtar || "");
+  return Boolean(ADMIN_ANAHTARI) && gelen === String(ADMIN_ANAHTARI);
+}
+
 const sunucu = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
@@ -196,7 +204,6 @@ const sunucu = http.createServer(async (req, res) => {
   const urlParca = new URL(req.url, `http://localhost:${PORT}`);
   const yol = urlParca.pathname;
 
-  // Ana sayfa isteğinde index.html varsa onu sun
   if (req.method === "GET" && yol === "/") {
     const indexYolu = path.join(KLASOR, "index.html");
     if (fs.existsSync(indexYolu)) {
@@ -205,11 +212,10 @@ const sunucu = http.createServer(async (req, res) => {
     }
     return jsonYanit(res, 200, {
       durum: "calisiyor",
-      mesaj: "Oyun sunucusu aktif! index.html eklendiginde oyun arayuzu burada acilir."
+      mesaj: "Oyun sunucusu aktif!"
     });
   }
 
-  // Sunucu sağlık ve ortak pazar listesi
   if (req.method === "GET" && yol === "/api/durum") {
     try {
       const db = await veritabaniOku();
@@ -223,7 +229,6 @@ const sunucu = http.createServer(async (req, res) => {
     }
   }
 
-  // Kayıt ol: kullaniciAdi, sifre, telefon
   if (req.method === "POST" && yol === "/api/kayit") {
     try {
       const { kullaniciAdi, sifre, telefon } = await govdeOku(req);
@@ -262,7 +267,6 @@ const sunucu = http.createServer(async (req, res) => {
     }
   }
 
-  // Giriş yap: kullaniciAdi, sifre
   if (req.method === "POST" && yol === "/api/giris") {
     try {
       const { kullaniciAdi, sifre } = await govdeOku(req);
@@ -295,5 +299,158 @@ const sunucu = http.createServer(async (req, res) => {
     }
   }
 
-  // Oyuncu durumunu sunucuya kaydet (senkronize et)
-  if (req.method === "POST" && yol === "/api
+  if (req.method === "POST" && yol === "/api/senkronize") {
+    try {
+      const { kullaniciAdi, sifre, durum } = await govdeOku(req);
+      const ad = String(kullaniciAdi || "").trim();
+      const db = await veritabaniOku();
+      const hesap = db.kullanicilar[ad];
+
+      if (!hesap || hesap.sifreHash !== sifreHashle(String(sifre || ""))) {
+        return jsonYanit(res, 401, { hata: "Yetkisiz işlem." });
+      }
+      if (hesap.engelli) {
+        return jsonYanit(res, 403, { hata: "Hesabınız engellendi." });
+      }
+
+      hesap.durum = { ...varsayilanOyuncuDurumu(), ...hesap.durum, ...(durum || {}) };
+      await veritabaniYaz(db);
+
+      return jsonYanit(res, 200, {
+        mesaj: "Senkronize edildi.",
+        durum: hesap.durum,
+        pazar: db.pazar
+      });
+    } catch (e) {
+      return jsonYanit(res, 400, { hata: e.message });
+    }
+  }
+
+  if (req.method === "POST" && yol === "/api/pazar/ilan") {
+    try {
+      const { kullaniciAdi, sifre, adet, birimFiyat } = await govdeOku(req);
+      const ad = String(kullaniciAdi || "").trim();
+      const miktar = Math.floor(Number(adet));
+      const fiyat = Math.floor(Number(birimFiyat));
+
+      if (!Number.isFinite(miktar) || miktar <= 0 || !Number.isFinite(fiyat) || fiyat <= 0) {
+        return jsonYanit(res, 400, { hata: "Geçerli adet ve birim fiyat girin." });
+      }
+
+      const db = await veritabaniOku();
+      const hesap = db.kullanicilar[ad];
+      if (!hesap || hesap.sifreHash !== sifreHashle(String(sifre || ""))) {
+        return jsonYanit(res, 401, { hata: "Yetkisiz işlem." });
+      }
+      if (hesap.engelli) {
+        return jsonYanit(res, 403, { hata: "Hesabınız engellendi." });
+      }
+      if ((hesap.durum.stok || 0) < miktar) {
+        return jsonYanit(res, 400, { hata: "Yetersiz stok." });
+      }
+
+      hesap.durum.stok -= miktar;
+      const ilan = {
+        id: crypto.randomUUID(),
+        satici: ad,
+        adet: miktar,
+        birimFiyat: fiyat,
+        olusturmaZamani: new Date().toISOString()
+      };
+      db.pazar.push(ilan);
+      logEkle(db, ip, ad, `Pazara ilan koydu: ${miktar} adet @ ${fiyat}`);
+      await veritabaniYaz(db);
+
+      return jsonYanit(res, 201, { mesaj: "İlan eklendi.", ilan, pazar: db.pazar, durum: hesap.durum });
+    } catch (e) {
+      return jsonYanit(res, 400, { hata: e.message });
+    }
+  }
+
+  if (req.method === "POST" && yol === "/api/pazar/al") {
+    try {
+      const { kullaniciAdi, sifre, ilanId, adet } = await govdeOku(req);
+      const ad = String(kullaniciAdi || "").trim();
+      const alimAdet = Math.floor(Number(adet || 1));
+
+      const db = await veritabaniOku();
+      const alici = db.kullanicilar[ad];
+      if (!alici || alici.sifreHash !== sifreHashle(String(sifre || ""))) {
+        return jsonYanit(res, 401, { hata: "Yetkisiz işlem." });
+      }
+      if (alici.engelli) {
+        return jsonYanit(res, 403, { hata: "Hesabınız engellendi." });
+      }
+
+      const ilanIndex = db.pazar.findIndex((i) => i.id === ilanId);
+      if (ilanIndex === -1) {
+        return jsonYanit(res, 404, { hata: "İlan bulunamadı." });
+      }
+      const ilan = db.pazar[ilanIndex];
+      if (alimAdet <= 0 || alimAdet > ilan.adet) {
+        return jsonYanit(res, 400, { hata: "Geçersiz alım adedi." });
+      }
+
+      const toplamTutar = alimAdet * ilan.birimFiyat;
+      if ((alici.durum.altin || 0) < toplamTutar) {
+        return jsonYanit(res, 400, { hata: "Yetersiz altın." });
+      }
+
+      const { vergi, net } = vergiHesapla(toplamTutar);
+      alici.durum.altin -= toplamTutar;
+      alici.durum.stok = (alici.durum.stok || 0) + alimAdet;
+
+      const satici = db.kullanicilar[ilan.satici];
+      if (satici) {
+        satici.durum.altin = (satici.durum.altin || 0) + net;
+        satici.durum.toplamVergi = (satici.durum.toplamVergi || 0) + vergi;
+      }
+
+      ilan.adet -= alimAdet;
+      if (ilan.adet <= 0) {
+        db.pazar.splice(ilanIndex, 1);
+      }
+
+      logEkle(db, ip, ad, `Pazardan ${alimAdet} adet aldı (${ilan.satici})`);
+      await veritabaniYaz(db);
+
+      return jsonYanit(res, 200, {
+        mesaj: "Alım başarılı.",
+        durum: alici.durum,
+        pazar: db.pazar
+      });
+    } catch (e) {
+      return jsonYanit(res, 400, { hata: e.message });
+    }
+  }
+
+  if (req.method === "POST" && yol === "/api/admin/veriler") {
+    try {
+      const govde = await govdeOku(req);
+      if (!adminYetkiliMi(req, govde)) {
+        return jsonYanit(res, 401, { hata: "Admin anahtarı geçersiz." });
+      }
+      const db = await veritabaniOku();
+      return jsonYanit(res, 200, {
+        kullanicilar: db.kullanicilar,
+        pazar: db.pazar,
+        islemLoglari: db.islemLoglari
+      });
+    } catch (e) {
+      return jsonYanit(res, 400, { hata: e.message });
+    }
+  }
+
+  return jsonYanit(res, 404, { hata: "Bulunamadı." });
+});
+
+sunucu.listen(PORT, async () => {
+  console.log(`Sunucu ${PORT} portunda calisiyor.`);
+  if (MONGODB_URI) {
+    try {
+      await mongoBaglan();
+    } catch (e) {
+      console.error("MongoDB baglanti hatasi:", e.message);
+    }
+  }
+});
