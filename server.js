@@ -183,10 +183,10 @@ function vergiHesapla(birimFiyat) {
   return { vergi, net };
 }
 
-function adminYetkiliMi(req, govde) {
+function adminYetkiliMi(req, govde, sorguAnahtar) {
   const baslikAnahtar = req.headers["x-admin-key"];
   const govdeAnahtar = govde && govde.adminAnahtari;
-  const gelen = String(baslikAnahtar || govdeAnahtar || "");
+  const gelen = String(baslikAnahtar || govdeAnahtar || sorguAnahtar || "");
   return Boolean(ADMIN_ANAHTARI) && gelen === String(ADMIN_ANAHTARI);
 }
 
@@ -418,6 +418,23 @@ const sunucu = http.createServer(async (req, res) => {
         mesaj: "Alım başarılı.",
         durum: alici.durum,
         pazar: db.pazar
+      });
+    } catch (e) {
+      return jsonYanit(res, 400, { hata: e.message });
+    }
+  }
+
+  if (req.method === "GET" && yol === "/api/admin/ozet") {
+    try {
+      const sorguAnahtar = urlParca.searchParams.get("adminAnahtari");
+      if (!adminYetkiliMi(req, null, sorguAnahtar)) {
+        return jsonYanit(res, 401, { hata: "Admin anahtarı geçersiz." });
+      }
+      const db = await veritabaniOku();
+      return jsonYanit(res, 200, {
+        kullanicilar: db.kullanicilar,
+        pazar: db.pazar,
+        islemLoglari: db.islemLoglari
       });
     } catch (e) {
       return jsonYanit(res, 400, { hata: e.message });
