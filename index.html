@@ -266,8 +266,14 @@
       <p>Ödenecek Vergi Borcu: <strong id="vergiBorcu">0</strong> Altın</p>
       <p>Mevcut Altının: <strong id="vergiAltin">1000</strong> Altın</p>
 
-      <button type="button" onclick="vergiOde()">Vergi Borcunu Öde</button>
-      <div id="vergiMesaj" class="durum-mesaj"></div>
+      <div>
+        <div class="alan-grubu">
+          <label class="alan-etiket" for="vergiOdemeMiktar">Ödenecek Tutar (Altın)</label>
+          <input type="number" id="vergiOdemeMiktar" min="1" value="20" aria-label="Ödenecek Vergi Miktarı" />
+        </div>
+        <button type="button" onclick="vergiMiktarOde()">Miktar Kadar Öde</button>
+        <button type="button" class="ikincil-btn" onclick="vergiTamaminiOde()">Tüm Borcu Öde</button>
+      </div>     <div id="vergiMesaj" class="durum-mesaj"></div>
     </div>
   </div>
 
@@ -783,11 +789,63 @@
       mesajYaz("bankaMesaj", `${miktar} Altın banka kasasından çekildi.`);
     }
 
-    function vergiOde() {
+        function vergiMiktarOde() {
+      const kutu = document.getElementById("vergiOdemeMiktar");
+      const istenen = Math.floor(Number(kutu ? kutu.value : 0));
+
+      if (!Number.isFinite(istenen) || istenen <= 0) {
+        mesajYaz("vergiMesaj", "Geçerli ve sıfırdan büyük bir tutar gir.", true);
+        return;
+      }
+
       if (durum.vergiBorcu <= 0) {
         mesajYaz("vergiMesaj", "Ödenecek vergi borcun bulunmuyor.");
         return;
       }
+
+      if (durum.altin <= 0) {
+        mesajYaz("vergiMesaj", "Vergi ödemek için altının yok.", true);
+        return;
+      }
+
+      const odenecek = Math.min(istenen, durum.vergiBorcu, durum.altin);
+      durum.altin -= odenecek;
+      durum.vergiBorcu -= odenecek;
+      kaydet();
+      ekraniGuncelle();
+
+      if (odenecek < istenen) {
+        mesajYaz("vergiMesaj", `${odenecek} Altın ödendi. Kalan vergi borcu: ${durum.vergiBorcu} Altın.`);
+      } else if (durum.vergiBorcu === 0) {
+        mesajYaz("vergiMesaj", `${odenecek} Altın vergi borcu ödendi. Borcun tamamen kapandı.`);
+      } else {
+        mesajYaz("vergiMesaj", `${odenecek} Altın ödendi. Kalan vergi borcu: ${durum.vergiBorcu} Altın.`);
+      }
+    }
+
+    function vergiTamaminiOde() {
+      if (durum.vergiBorcu <= 0) {
+        mesajYaz("vergiMesaj", "Ödenecek vergi borcun bulunmuyor.");
+        return;
+      }
+
+      if (durum.altin <= 0) {
+        mesajYaz("vergiMesaj", "Vergi borcunu ödemek için altının yok.", true);
+        return;
+      }
+
+      const odenecek = Math.min(durum.altin, durum.vergiBorcu);
+      durum.altin -= odenecek;
+      durum.vergiBorcu -= odenecek;
+      kaydet();
+      ekraniGuncelle();
+
+      if (durum.vergiBorcu === 0) {
+        mesajYaz("vergiMesaj", `${odenecek} Altın vergi borcu ödendi. Borcun kalmadı.`);
+      } else {
+        mesajYaz("vergiMesaj", `${odenecek} Altın ödendi. Kalan vergi borcu: ${durum.vergiBorcu} Altın.`);
+      }
+    } 
 
       if (durum.altin <= 0) {
         mesajYaz("vergiMesaj", "Vergi borcunu ödemek için altının yok.", true);
