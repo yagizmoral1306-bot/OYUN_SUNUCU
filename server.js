@@ -220,6 +220,15 @@ const sunucu = http.createServer(async (req, res) => {
     });
   }
 
+  if (req.method === "GET" && yol === "/panel-yagiz") {
+    const adminYolu = path.join(KLASOR, "admin.html");
+    if (fs.existsSync(adminYolu)) {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return fs.createReadStream(adminYolu).pipe(res);
+    }
+    return jsonYanit(res, 404, { hata: "admin.html bulunamadı." });
+  }
+
   if (req.method === "GET" && yol === "/api/durum") {
     try {
       const db = await veritabaniOku();

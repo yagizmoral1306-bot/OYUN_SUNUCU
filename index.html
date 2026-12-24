@@ -97,8 +97,7 @@
     input[type="number"],
     input[type="text"],
     input[type="password"],
-    input[type="tel"],
-    select {
+    input[type="tel"] {
       padding: 9px 10px;
       border-radius: 8px;
       border: 1px solid #3a4556;
@@ -119,35 +118,6 @@
     }
     .hizli-gun {
       margin-top: 8px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 10px;
-      font-size: 13px;
-    }
-    th, td {
-      border: 1px solid #2e3846;
-      padding: 8px;
-      text-align: left;
-    }
-    th {
-      background: #171c24;
-      color: #dce3ea;
-    }
-    .log-kutu {
-      background: #14181f;
-      border: 1px solid #2e3846;
-      border-radius: 8px;
-      padding: 10px;
-      max-height: 180px;
-      overflow-y: auto;
-      font-size: 12px;
-      margin-top: 10px;
-    }
-    .log-satir {
-      padding: 4px 0;
-      border-bottom: 1px solid #1f2630;
     }
     .gizli { display: none; }
   </style>
@@ -201,7 +171,6 @@
     <button type="button" id="btnOyun" class="sekme-btn sekme-aktif" onclick="sayfaGoster('oyun')">Oyun</button>
     <button type="button" id="btnBanka" class="sekme-btn" onclick="sayfaGoster('banka')">Banka</button>
     <button type="button" id="btnVergi" class="sekme-btn" onclick="sayfaGoster('vergi')">Vergi Dairesi</button>
-    <button type="button" id="btnAdmin" class="sekme-btn" onclick="sayfaGoster('admin')">Admin</button>
   </div>
 
   <div id="sayfaOyun">
@@ -265,71 +234,6 @@
 
       <button type="button" onclick="vergiOde()">Vergi Borcunu Öde</button>
       <div id="vergiMesaj" class="durum-mesaj"></div>
-    </div>
-  </div>
-
-  <div id="sayfaAdmin" class="gizli">
-    <div class="kart">
-      <h2>Admin Paneli</h2>
-      <p class="bilgi">Sunucudaki ADMIN_ANAHTARI (varsayılan: admin123) ile oyuncu kayıtlarını, telefonları ve IP'leri görebilirsin.</p>
-
-      <div>
-        <div class="alan-grubu">
-          <label class="alan-etiket" for="adminAnahtarGirdi">Admin Anahtarı</label>
-          <input type="password" id="adminAnahtarGirdi" value="admin123" aria-label="Admin Anahtarı" />
-        </div>
-        <button type="button" onclick="adminVerileriniYukle()">Verileri Getir / Yenile</button>
-      </div>
-      <div id="adminMesaj" class="durum-mesaj"></div>
-    </div>
-
-    <div id="adminIcerik" class="gizli">
-      <div class="kart">
-        <h3>Çoklu IP Tespiti</h3>
-        <div id="cokluIpListesi" class="bilgi">Henüz veri yüklenmedi.</div>
-      </div>
-
-      <div class="kart">
-        <h3>Oyuncu Müdahalesi</h3>
-        <div>
-          <div class="alan-grubu">
-            <label class="alan-etiket" for="hedefOyuncuSec">Hedef Oyuncu</label>
-            <select id="hedefOyuncuSec" aria-label="Hedef Oyuncu"></select>
-          </div>
-          <div class="alan-grubu">
-            <label class="alan-etiket" for="adminAltinEkle">Altın Ekle / Çıkar</label>
-            <input type="number" id="adminAltinEkle" value="500" aria-label="Altın Ekle veya Çıkar" />
-          </div>
-        </div>
-        <div>
-          <button type="button" onclick="adminAltinUygula()">Altın Güncelle</button>
-          <button type="button" onclick="adminVergiSil()">Vergi Borcunu Sil</button>
-          <button type="button" onclick="adminEngelDegistir(true)">Oyuncuyu Engelle</button>
-          <button type="button" onclick="adminEngelDegistir(false)">Engeli Kaldır</button>
-        </div>
-      </div>
-
-      <div class="kart">
-        <h3>Kayıtlı Oyuncular ve IP'ler</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Kullanıcı</th>
-              <th>Telefon</th>
-              <th>Altın</th>
-              <th>Vergi Borcu</th>
-              <th>IP Adresleri</th>
-              <th>Durum</th>
-            </tr>
-          </thead>
-          <tbody id="adminOyuncuTablo"></tbody>
-        </table>
-      </div>
-
-      <div class="kart">
-        <h3>Son İşlem Kayıtları</h3>
-        <div id="adminLogListesi" class="log-kutu"></div>
-      </div>
     </div>
   </div>
 
@@ -439,7 +343,7 @@
       if (!aktifOturum) return;
 
       try {
-        const yanit = await fetch("/api/kaydet", {
+        const yanit = await fetch("/api/senkronize", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -562,8 +466,7 @@
       const sayfalar = {
         oyun: { el: document.getElementById("sayfaOyun"), btn: document.getElementById("btnOyun") },
         banka: { el: document.getElementById("sayfaBanka"), btn: document.getElementById("btnBanka") },
-        vergi: { el: document.getElementById("sayfaVergi"), btn: document.getElementById("btnVergi") },
-        admin: { el: document.getElementById("sayfaAdmin"), btn: document.getElementById("btnAdmin") }
+        vergi: { el: document.getElementById("sayfaVergi"), btn: document.getElementById("btnVergi") }
       };
 
       Object.values(sayfalar).forEach(({ el, btn }) => {
@@ -732,216 +635,3 @@
       durum.banka += miktar;
       kaydet();
       ekraniGuncelle();
-      mesajYaz("bankaMesaj", `${miktar} Altın banka kasasına yatırıldı.`);
-    }
-
-    function bankadanCek() {
-      const miktar = Math.floor(Number(document.getElementById("bankaMiktar").value));
-      if (!Number.isFinite(miktar) || miktar <= 0) {
-        mesajYaz("bankaMesaj", "Geçerli bir altın miktarı gir.", true);
-        return;
-      }
-      if (durum.banka < miktar) {
-        mesajYaz("bankaMesaj", "Banka kasasında yeterli altın yok.", true);
-        return;
-      }
-      durum.banka -= miktar;
-      durum.altin += miktar;
-      kaydet();
-      ekraniGuncelle();
-      mesajYaz("bankaMesaj", `${miktar} Altın banka kasasından çekildi.`);
-    }
-
-    function vergiOde() {
-      if (durum.vergiBorcu <= 0) {
-        mesajYaz("vergiMesaj", "Ödenecek vergi borcun bulunmuyor.");
-        return;
-      }
-
-      if (durum.altin <= 0) {
-        mesajYaz("vergiMesaj", "Vergi borcunu ödemek için altının yok.", true);
-        return;
-      }
-
-      const odenecek = Math.min(durum.altin, durum.vergiBorcu);
-      durum.altin -= odenecek;
-      durum.vergiBorcu -= odenecek;
-      kaydet();
-      ekraniGuncelle();
-
-      if (durum.vergiBorcu === 0) {
-        mesajYaz("vergiMesaj", `${odenecek} Altın vergi borcu ödendi. Borcun kalmadı.`);
-      } else {
-        mesajYaz("vergiMesaj", `${odenecek} Altın ödendi. Kalan vergi borcu: ${durum.vergiBorcu} Altın.`);
-      }
-    }
-
-    function adminAnahtariAl() {
-      const el = document.getElementById("adminAnahtarGirdi");
-      return el ? el.value.trim() : "";
-    }
-
-    function adminEkraniCiz(veri) {
-      const icerikEl = document.getElementById("adminIcerik");
-      if (icerikEl) icerikEl.classList.remove("gizli");
-
-      const cokluEl = document.getElementById("cokluIpListesi");
-      if (cokluEl) {
-        if (!veri.cokluIpListesi || veri.cokluIpListesi.length === 0) {
-          cokluEl.textContent = "Aynı IP üzerinden birden fazla hesap kullanan kayıt bulunamadı.";
-        } else {
-          cokluEl.innerHTML = veri.cokluIpListesi
-            .map((item) => `<div>• <strong>${item.ip}</strong> → ${item.kullanicilar.join(", ")}</div>`)
-            .join("");
-        }
-      }
-
-      const secEl = document.getElementById("hedefOyuncuSec");
-      const oncekiSecim = secEl ? secEl.value : "";
-      if (secEl) {
-        secEl.innerHTML = "";
-        (veri.oyuncular || []).forEach((oyuncu) => {
-          const opt = document.createElement("option");
-          opt.value = oyuncu.kullaniciAdi;
-          opt.textContent = oyuncu.kullaniciAdi;
-          secEl.appendChild(opt);
-        });
-        if (oncekiSecim && (veri.oyuncular || []).some((o) => o.kullaniciAdi === oncekiSecim)) {
-          secEl.value = oncekiSecim;
-        }
-      }
-
-      const tabloEl = document.getElementById("adminOyuncuTablo");
-      if (tabloEl) {
-        if (!veri.oyuncular || veri.oyuncular.length === 0) {
-          tabloEl.innerHTML = `<tr><td colspan="6">Henüz kayıtlı oyuncu yok.</td></tr>`;
-        } else {
-          tabloEl.innerHTML = veri.oyuncular
-            .map((o) => {
-              const oDurum = o.durum || {};
-              const ipler = (o.ipListesi || []).join(", ") || "-";
-              const durumEtiket = o.engelli ? "Engelli" : "Aktif";
-              return `
-                <tr>
-                  <td><strong>${o.kullaniciAdi}</strong></td>
-                  <td>${o.telefon || "-"}</td>
-                  <td>${oDurum.altin ?? 0}</td>
-                  <td>${oDurum.vergiBorcu ?? 0}</td>
-                  <td>${ipler}</td>
-                  <td>${durumEtiket}</td>
-                </tr>
-              `;
-            })
-            .join("");
-        }
-      }
-
-      const logEl = document.getElementById("adminLogListesi");
-      if (logEl) {
-        if (!veri.islemLoglari || veri.islemLoglari.length === 0) {
-          logEl.textContent = "Kayıtlı işlem bulunmuyor.";
-        } else {
-          logEl.innerHTML = veri.islemLoglari
-            .slice(0, 50)
-            .map((l) => `<div class="log-satir">[${l.kullanici}] (${l.ip}) — ${l.aksiyon}</div>`)
-            .join("");
-        }
-      }
-    }
-
-    async function adminVerileriniYukle() {
-      const anahtar = adminAnahtariAl();
-      if (!anahtar) {
-        mesajYaz("adminMesaj", "Admin anahtarı gir.", true);
-        return;
-      }
-
-      try {
-        const yanit = await fetch("/api/admin/ozet", {
-          headers: { "x-admin-key": anahtar }
-        });
-        const veri = await yanit.json();
-        if (!yanit.ok) {
-          mesajYaz("adminMesaj", veri.hata || "Admin verileri alınamadı.", true);
-          return;
-        }
-        mesajYaz("adminMesaj", "Admin verileri güncellendi.");
-        adminEkraniCiz(veri);
-      } catch (e) {
-        mesajYaz("adminMesaj", "Sunucuya bağlanılamadı. `node server.js` açık mı?", true);
-      }
-    }
-
-    async function adminMudahaleGonder(govde) {
-      const anahtar = adminAnahtariAl();
-      const secEl = document.getElementById("hedefOyuncuSec");
-      const hedefKullanici = secEl ? secEl.value : "";
-
-      if (!anahtar) {
-        mesajYaz("adminMesaj", "Admin anahtarı gir.", true);
-        return;
-      }
-      if (!hedefKullanici) {
-        mesajYaz("adminMesaj", "Müdahale edilecek bir oyuncu seç.", true);
-        return;
-      }
-
-      try {
-        const yanit = await fetch("/api/admin/mudahale", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-admin-key": anahtar
-          },
-          body: JSON.stringify({ hedefKullanici, ...govde })
-        });
-        const veri = await yanit.json();
-        if (!yanit.ok) {
-          mesajYaz("adminMesaj", veri.hata || "Müdahale başarısız.", true);
-          return;
-        }
-        mesajYaz("adminMesaj", veri.mesaj || "Müdahale uygulandı.");
-        await adminVerileriniYukle();
-      } catch (e) {
-        mesajYaz("adminMesaj", "Sunucu isteği sırasında hata oluştu.", true);
-      }
-    }
-
-    function adminAltinUygula() {
-      const miktar = Number(document.getElementById("adminAltinEkle").value);
-      if (!Number.isFinite(miktar) || miktar === 0) {
-        mesajYaz("adminMesaj", "Sıfırdan farklı bir altın miktarı gir.", true);
-        return;
-      }
-      adminMudahaleGonder({ altinEkle: miktar });
-    }
-
-    function adminVergiSil() {
-      adminMudahaleGonder({ vergiBorcuSil: true });
-    }
-
-    function adminEngelDegistir(engelli) {
-      adminMudahaleGonder({ engelli });
-    }
-
-    function adminWhatsappAc() {
-      const mesaj = encodeURIComponent("Merhaba Admin, oyun hakkında destek almak istiyorum.");
-      window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${mesaj}`, "_blank", "noopener,noreferrer");
-    }
-
-    setInterval(() => {
-      const btnYeniGun = document.getElementById("btnYeniGun");
-      if (btnYeniGun) {
-        const kalan = kalanSureMs();
-        btnYeniGun.textContent = kalan > 0
-          ? `Yeni Gün — Kalan Süre: ${sureFormatla(kalan)}`
-          : "Yeni Gün (Tıkla — 2 Saat Sayacı Başlar)";
-      }
-    }, 1000);
-
-    aktifOturum = oturumYukle();
-    hesapArayuzunuGuncelle();
-    ekraniGuncelle();
-  </script>
-</body>
-</html>
