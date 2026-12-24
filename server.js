@@ -293,6 +293,89 @@ async function ozetYanitiOlustur(res) {
   });
 }
 
+async function mudahaleIsle(req, res) {
+  const body = req.body || {};
+  const kullaniciAdi = String(
+    body.kullaniciAdi || body.hedefOyuncu || body.oyuncu || ""
+  )
+    .trim()
+    .toLowerCase();
+  const islem = String(body.islem || body.tur || body.tip || body.aksiyon || "")
+    .trim()
+    .toLowerCase();
+
+  if (!kullaniciAdi) {
+    return res.status(400).json({ ok: false, hata: "Oyuncu adi eksik" });
+  }
+
+  const doc = await veriyiGetir();
+  const oyuncu = doc.kullanicilar[kullaniciAdi];
+  if (!oyuncu) {
+    return res.status(404).json({ ok: false, hata: "Oyuncu bulunamadi" });
+  }
+
+  if (!oyuncu.durum || typeof oyuncu.durum !== "object") {
+    oyuncu.durum = {};
+  }
+
+  if (
+    islem === "altin" ||
+    islem === "altin_guncelle" ||
+    islem === "altin_ekle" ||
+    body.miktar !== undefined ||
+    body.altin !== undefined
+  ) {
+    const fark = Number(body.miktar ?? body.altin ?? 0);
+    if (Number.isNaN(fark)) {
+      return res.status(400).json({ ok: false, hata: "Gecersiz altin miktari" });
+    }
+    const mevcutAltin = Number(oyuncu.durum.altin ?? oyuncu.altin ?? 0);
+    const yeniAltin = Math.max(0, mevcutAltin + fark);
+    oyuncu.durum.altin = yeniAltin;
+    logEkle(
+      doc,
+      `${kullaniciAdi} altin guncellendi (${fark >= 0 ? "+" : ""}${fark} -> ${yeniAltin})`
+    );
+    await veriyiKaydet(doc);
+    return res.json({ ok: true, yeniAltin, altin: yeniAltin });
+  }
+
+  if (
+    islem === "vergi_sil" ||
+    islem === "vergi" ||
+    islem === "vergi_borcu_sil"
+  ) {
+    oyuncu.durum.VergiBorcu = 0;
+    oyuncu.durum.vergiBorcu = 0;
+    logEkle(doc, `${kullaniciAdi} vergi borcu silindi`);
+    await veriyiKaydet(doc);
+    return res.json({ ok: true, vergiBorcu: 0 });
+  }
+
+  if (
+    islem === "engel" ||
+    islem === "engelle" ||
+    islem === "engel_kaldir" ||
+    body.engelli !== undefined
+  ) {
+    const yeniEngel =
+      body.engelli !== undefined
+        ? Boolean(body.engelli)
+        : islem === "engel_kaldir"
+        ? false
+        : !oyuncuEngelliMi(oyuncu);
+    oyuncu.engelli = yeniEngel;
+    logEkle(
+      doc,
+      `${kullaniciAdi} ${yeniEngel ? "engellendi" : "engeli kaldirildi"}`
+    );
+    await veriyiKaydet(doc);
+    return res.json({ ok: true, engelli: yeniEngel });
+  }
+
+  return res.status(400).json({ ok: false, hata: "Bilinmeyen mudahale islemi" });
+}
+
 app.use(express.static(__dirname));
 
 app.get("/", (req, res) => {
@@ -322,6 +405,22 @@ app.get("/ozet", adminYetkiKontrol, async (req, res) => {
 app.get("/api/admin/ozet", adminYetkiKontrol, async (req, res) => {
   try {
     await ozetYanitiOlustur(res);
+  } catch (err) {
+    res.status(500).json({ ok: false, hata: err.message });
+  }
+});
+
+app.post("/mudahale", adminYetkiKontrol, async (req, res) => {
+  try {
+    await mudahaleIsle(req, res);
+  } catch (err) {
+    res.status(500).json({ ok: false, hata: err.message });
+  }
+});
+
+app.post("/api/admin/mudahale", adminYetkiKontrol, async (req, res) => {
+  try {
+    await mudahaleIsle(req, res);
   } catch (err) {
     res.status(500).json({ ok: false, hata: err.message });
   }
