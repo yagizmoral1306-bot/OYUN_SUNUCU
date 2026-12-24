@@ -246,14 +246,16 @@
           tabloEl.innerHTML = veri.oyuncular
             .map((o) => {
               const oDurum = o.durum || {};
+              const altinDegeri = o.altin ?? oDurum.altin ?? 0;
+              const vergiDegeri = o.vergiBorcu ?? oDurum.VergiBorcu ?? oDurum.vergiBorcu ?? 0;
               const ipler = (o.ipListesi || []).join(", ") || "-";
               const durumEtiket = o.engelli ? "Engelli" : "Aktif";
               return `
                 <tr>
                   <td><strong>${o.kullaniciAdi}</strong></td>
                   <td>${o.telefon || "-"}</td>
-                  <td>${oDurum.altin ?? 0}</td>
-                  <td>${oDurum.vergiBorcu ?? 0}</td>
+                  <td>${altinDegeri}</td>
+                  <td>${vergiDegeri}</td>
                   <td>${ipler}</td>
                   <td>${durumEtiket}</td>
                 </tr>
@@ -270,7 +272,15 @@
         } else {
           logEl.innerHTML = veri.islemLoglari
             .slice(0, 50)
-            .map((l) => `<div class="log-satir">[${l.kullanici}] (${l.ip}) — ${l.aksiyon}</div>`)
+            .map((l) => {
+              if (typeof l === "string") {
+                return `<div class="log-satir">${l}</div>`;
+              }
+              const metin = l.mesaj || l.aksiyon || JSON.stringify(l);
+              const kim = l.kullanici ? `[${l.kullanici}] ` : "";
+              const ip = l.ip ? `(${l.ip}) — ` : "";
+              return `<div class="log-satir">${kim}${ip}${metin}</div>`;
+            })
             .join("");
         }
       }
@@ -320,7 +330,11 @@
             "Content-Type": "application/json",
             "x-admin-key": anahtar
           },
-          body: JSON.stringify({ hedefKullanici, ...govde })
+          body: JSON.stringify({
+            hedefKullanici,
+            kullaniciAdi: hedefKullanici,
+            ...govde
+          })
         });
         const veri = await yanit.json();
         if (!yanit.ok) {
