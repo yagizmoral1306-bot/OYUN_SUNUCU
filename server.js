@@ -561,6 +561,62 @@ const sunucu = http.createServer(async (req, res) => {
     }
   }
 
+  if (req.method === "POST" && yol === "/api/admin/mudahale") {
+    try {
+      const govde = await govdeOku(req);
+      if (!adminYetkiliMi(req, govde)) {
+        return jsonYanit(res, 401, { hata: "Admin anahtarı geçersiz." });
+      }
+
+      const hedefAd = kullaniciAdiTemizle(govde.hedefKullanici || govde.kullaniciAdi);
+      const islem = String(govde.islem || govde.aksiyon || "").trim();
+
+      const db = await veritabaniOku();
+      const hesap = db.kullanicilar[hedefAd];
+      if (!hesap) {
+        return jsonYanit(res, 404, { hata: "Hedef oyuncu bulunamadı." });
+      }
+
+      hesap.durum = durumNormalizeSunucu(hesap.durum, varsayilanOyuncuDurumu());
+      let mesaj = "Müdahale uygulandı.";
+
+      if (islem === "altin_guncelle" || islem === "altin") {
+        const fark = Math.floor(Number(govde.altinFark ?? govde.miktar ?? 0));
+        if (!Number.isFinite(fark)) {
+          return jsonYanit(res, 400, { hata: "Geçerli bir altın değeri girin." });
+        }
+        hesap.durum.altin = Math.max(0, (hesap.durum.altin || 0) + fark);
+        mesaj = `${hedefAd} altını güncellendi (Yeni Altın: ${hesap.durum.altin}).`;
+        logEkle(db, ip, hedefAd, `Admin altın müdahalesi (${fark >= 0 ? "+" : ""}${fark})`);
+      } else if (islem === "vergi_sil" || islem === "vergi_borcu_sil") {
+        hesap.durum.vergiBorcu = 0;
+        mesaj = `${hedefAd} oyuncusunun vergi borcu silindi.`;
+        logEkle(db, ip, hedefAd, "Admin vergi borcunu sildi");
+      } else if (islem === "engelle") {
+        hesap.engelli = true;
+        mesaj = `${hedefAd} engellendi.`;
+        logEkle(db, ip, hedefAd, "Admin tarafından engellendi");
+      } else if (islem === "engel_kaldir") {
+        hesap.engelli = false;
+        mesaj = `${hedefAd} oyuncusunun engeli kaldırıldı.`;
+        logEkle(db, ip, hedefAd, "Admin tarafından engeli kaldırıldı");
+      } else {
+        return jsonYanit(res, 400, { hata: "Geçersiz müdahale işlemi." });
+      }
+
+      await veritabaniYaz(db);
+
+      return jsonYanit(res, 200, {
+        mesaj,
+        kullanicilar: db.kullanicilar,
+        pazar: db.pazar,
+        islemLoglari: db.islemLoglari
+      });
+    } catch (e) {
+      return jsonYanit(res, 400, { hata: e.message });
+    }
+  }
+
   return jsonYanit(res, 404, { hata: "Bulunamadı." });
 });
 
