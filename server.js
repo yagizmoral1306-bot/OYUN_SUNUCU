@@ -115,6 +115,25 @@ function sifreHashle(sifre) {
   return crypto.createHash("sha256").update(String(sifre)).digest("hex");
 }
 
+function kullaniciAdiTemizle(hamAd) {
+  return String(hamAd || "").trim().toLowerCase();
+}
+
+function kullaniciAdiGecerliMi(ad) {
+  return /^[a-z0-9_çğıöşü]{3,16}$/i.test(ad);
+}
+
+function telefonNormalizeEt(hamTelefon) {
+  const rakamlar = String(hamTelefon || "").replace(/\D/g, "");
+  if (rakamlar.startsWith("90") && rakamlar.length === 12) {
+    return rakamlar.slice(2);
+  }
+  if (rakamlar.startsWith("0") && rakamlar.length === 11) {
+    return rakamlar.slice(1);
+  }
+  return rakamlar;
+}
+
 function istemciIpAl(req) {
   const xff = req.headers["x-forwarded-for"];
   if (typeof xff === "string" && xff.trim()) {
@@ -133,6 +152,33 @@ function varsayilanOyuncuDurumu() {
     toplamVergi: 0,
     vergiBorcu: 0,
     sonGunBitisZamani: 0,
+    fiyatSurumu: FIYAT_SURUMU
+  };
+}
+
+function guvenliSayiSunucu(deger, varsayilan, minDeger = 0) {
+  const sayi = Number(deger);
+  if (!Number.isFinite(sayi)) return varsayilan;
+  return Math.max(minDeger, Math.floor(sayi));
+}
+
+function durumNormalizeSunucu(hamDurum, mevcutDurum) {
+  const taban = {
+    ...varsayilanOyuncuDurumu(),
+    ...(mevcutDurum && typeof mevcutDurum === "object" ? mevcutDurum : {})
+  };
+  if (!hamDurum || typeof hamDurum !== "object") {
+    return taban;
+  }
+  return {
+    gun: guvenliSayiSunucu(hamDurum.gun, taban.gun, 1),
+    altin: guvenliSayiSunucu(hamDurum.altin, taban.altin, 0),
+    banka: guvenliSayiSunucu(hamDurum.banka, taban.banka, 0),
+    stok: guvenliSayiSunucu(hamDurum.stok, taban.stok, 0),
+    fiyat: guvenliSayiSunucu(hamDurum.fiyat, taban.fiyat || GUNCEL_FIYAT, 1),
+    toplamVergi: guvenliSayiSunucu(hamDurum.toplamVergi, taban.toplamVergi, 0),
+    vergiBorcu: guvenliSayiSunucu(hamDurum.vergiBorcu, taban.vergiBorcu, 0),
+    sonGunBitisZamani: guvenliSayiSunucu(hamDurum.sonGunBitisZamani, taban.sonGunBitisZamani, 0),
     fiyatSurumu: FIYAT_SURUMU
   };
 }
@@ -244,14 +290,19 @@ const sunucu = http.createServer(async (req, res) => {
 
   if (req.method === "POST" && yol === "/api/kayit") {
     try {
-      const { kullaniciAdi, sifre, telefon } = await govdeOku(req);
-      const ad = String(kullaniciAdi || "").trim();
-      const tel = String(telefon || "").trim();
+      const { kullaniciAdi, sifre, telefon, durum } = await govdeOku(req);
+      const ad = kullaniciAdiTemizle(kullaniciAdi);
+      const tel = telefonNormalizeEt(telefon);
       const sifreStr = String(sifre || "");
 
-      if (ad.length < 3 || sifreStr.length < 4 || tel.length < 7) {
+      if (!kullaniciAdiGecerliMi(ad)) {
         return jsonYanit(res, 400, {
-          hata: "Kullanıcı adı (en az 3), şifre (en az 4) ve telefon numarası zorunludur."
+          hata: "Kullanıcı adı 3-16 karakter olmalı ve yalnızca harf, rakam veya alt çizgi içermelidir."
+        });
+      }
+      if (sifreStr.length < 4 || tel.length < 10) {
+        return jsonYanit(res, 400, {
+          hata: "Şifre (en az 4 karakter) ve geçerli bir telefon numarası zorunludur."
         });
       }
 
@@ -260,14 +311,16 @@ const sunucu = http.createServer(async (req, res) => {
         return jsonYanit(res, 409, { hata: "Bu kullanıcı adı zaten kayıtlı." });
       }
 
+      const baslangicDurumu = durumNormalizeSunucu(durum, varsayilanOyuncuDurumu());
+
       db.kullanicilar[ad] = {
         sifreHash: sifreHashle(sifreStr),
         telefon: tel,
         ipListesi: [ip],
         engelli: false,
-        durum: varsayilanOyuncuDurumu()
+        durum: baslangicDurumu
       };
-      logEkle(db, ip, ad, `Kayıt oldu (Tel: ${tel})`);
+      logEkle(db, ip, ad, `Kayıt oldu (Tel: ${tel}, Gün: ${baslangicDurumu.gun}, Altın: ${baslangicDurumu.altin})`);
       await veritabaniYaz(db);
 
       return jsonYanit(res, 201, {
@@ -283,7 +336,7 @@ const sunucu = http.createServer(async (req, res) => {
   if (req.method === "POST" && yol === "/api/giris") {
     try {
       const { kullaniciAdi, sifre } = await govdeOku(req);
-      const ad = String(kullaniciAdi || "").trim();
+      const ad = kullaniciAdiTemizle(kullaniciAdi);
       const sifreStr = String(sifre || "");
       const db = await veritabaniOku();
       const hesap = db.kullanicilar[ad];
@@ -295,6 +348,9 @@ const sunucu = http.createServer(async (req, res) => {
         return jsonYanit(res, 403, { hata: "Hesabınız yönetici tarafından engellendi." });
       }
 
+      if (!Array.isArray(hesap.ipListesi)) {
+        hesap.ipListesi = [];
+      }
       if (!hesap.ipListesi.includes(ip)) {
         hesap.ipListesi.push(ip);
       }
@@ -312,10 +368,44 @@ const sunucu = http.createServer(async (req, res) => {
     }
   }
 
+  if (req.method === "POST" && yol === "/api/sifre-sifirla") {
+    try {
+      const { kullaniciAdi, telefon, yeniSifre } = await govdeOku(req);
+      const ad = kullaniciAdiTemizle(kullaniciAdi);
+      const tel = telefonNormalizeEt(telefon);
+      const sifreStr = String(yeniSifre || "");
+
+      if (!kullaniciAdiGecerliMi(ad) || tel.length < 10 || sifreStr.length < 4) {
+        return jsonYanit(res, 400, {
+          hata: "Kullanıcı adı, kayıtlı telefon numarası ve en az 4 karakterlik yeni şifre girin."
+        });
+      }
+
+      const db = await veritabaniOku();
+      const hesap = db.kullanicilar[ad];
+      if (!hesap || telefonNormalizeEt(hesap.telefon) !== tel) {
+        return jsonYanit(res, 404, { hata: "Kullanıcı adı veya telefon numarası eşleşmedi." });
+      }
+      if (hesap.engelli) {
+        return jsonYanit(res, 403, { hata: "Hesabınız yönetici tarafından engellendi." });
+      }
+
+      hesap.sifreHash = sifreHashle(sifreStr);
+      logEkle(db, ip, ad, "Şifremi unuttum ile şifresini yeniledi");
+      await veritabaniYaz(db);
+
+      return jsonYanit(res, 200, {
+        mesaj: "Şifreniz yenilendi. Şimdi yeni şifrenizle giriş yapabilirsiniz."
+      });
+    } catch (e) {
+      return jsonYanit(res, 400, { hata: e.message });
+    }
+  }
+
   if (req.method === "POST" && yol === "/api/senkronize") {
     try {
       const { kullaniciAdi, sifre, durum } = await govdeOku(req);
-      const ad = String(kullaniciAdi || "").trim();
+      const ad = kullaniciAdiTemizle(kullaniciAdi);
       const db = await veritabaniOku();
       const hesap = db.kullanicilar[ad];
 
@@ -326,7 +416,7 @@ const sunucu = http.createServer(async (req, res) => {
         return jsonYanit(res, 403, { hata: "Hesabınız engellendi." });
       }
 
-      hesap.durum = { ...varsayilanOyuncuDurumu(), ...hesap.durum, ...(durum || {}) };
+      hesap.durum = durumNormalizeSunucu(durum, hesap.durum);
       await veritabaniYaz(db);
 
       return jsonYanit(res, 200, {
@@ -342,7 +432,7 @@ const sunucu = http.createServer(async (req, res) => {
   if (req.method === "POST" && yol === "/api/pazar/ilan") {
     try {
       const { kullaniciAdi, sifre, adet, birimFiyat } = await govdeOku(req);
-      const ad = String(kullaniciAdi || "").trim();
+      const ad = kullaniciAdiTemizle(kullaniciAdi);
       const miktar = Math.floor(Number(adet));
       const fiyat = Math.floor(Number(birimFiyat));
 
@@ -383,7 +473,7 @@ const sunucu = http.createServer(async (req, res) => {
   if (req.method === "POST" && yol === "/api/pazar/al") {
     try {
       const { kullaniciAdi, sifre, ilanId, adet } = await govdeOku(req);
-      const ad = String(kullaniciAdi || "").trim();
+      const ad = kullaniciAdiTemizle(kullaniciAdi);
       const alimAdet = Math.floor(Number(adet || 1));
 
       const db = await veritabaniOku();
