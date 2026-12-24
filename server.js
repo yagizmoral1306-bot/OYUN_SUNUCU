@@ -1,17 +1,22 @@
 const express = require("express");
 const mongoose = require("mongoose");
+const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
+app.use(express.urlencoded({ extended: true }));
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 10000;
 const ADMIN_KEY = process.env.ADMIN_KEY || "yagiz123";
 const MONGODB_URI =
   process.env.MONGODB_URI ||
   process.env.MONGO_URI ||
   "mongodb://127.0.0.1:27017/oyun_sunucu";
+
+const GUNCEL_FIYAT = 13;
+const FIYAT_SURUMU = "fiyat_13_v2";
 
 const OyunVerisiSchema = new mongoose.Schema(
   {
@@ -28,6 +33,65 @@ const OyunVerisi =
   mongoose.model("OyunVerisi", OyunVerisiSchema, "oyun_verileri");
 
 let dbBaglandi = false;
+
+function sifreHashle(sifre) {
+  return crypto.createHash("sha256").update(String(sifre)).digest("hex");
+}
+
+function telefonTemizle(tel) {
+  return String(tel || "").replace(/\D/g, "");
+}
+
+function istemciIpAl(req) {
+  const fwd = req.headers["x-forwarded-for"];
+  if (fwd) {
+    return String(fwd).split(",")[0].trim();
+  }
+  return req.ip || req.socket?.remoteAddress || "bilinmiyor";
+}
+
+function durumNormal(veri) {
+  const d = veri && typeof veri === "object" ? veri : {};
+  return {
+    silah: Number.isFinite(Number(d.silah)) ? Number(d.silah) : 1,
+    altin: Math.max(0, Number.isFinite(Number(d.altin)) ? Number(d.altin) : 1000),
+    banka: Math.max(0, Number.isFinite(Number(d.banka)) ? Number(d.banka) : 0),
+    stok: Math.max(0, Number.isFinite(Number(d.stok)) ? Number(d.stok) : 0),
+    fiyat: Math.max(1, Number.isFinite(Number(d.fiyat)) ? Number(d.fiyat) : GUNCEL_FIYAT),
+    ToplamVergi: Math.max(
+      0,
+      Number.isFinite(Number(d.ToplamVergi ?? d.toplamVergi))
+        ? Number(d.ToplamVergi ?? d.toplamVergi)
+        : 0
+    ),
+    VergiBorcu: Math.max(
+      0,
+      Number.isFinite(Number(d.VergiBorcu ?? d.vergiBorcu))
+        ? Number(d.VergiBorcu ?? d.vergiBorcu)
+        : 0
+    ),
+    sonGunBitisZamani: Math.max(
+      0,
+      Number.isFinite(Number(d.sonGunBitisZamani)) ? Number(d.sonGunBitisZamani) : 0
+    ),
+    FiyatSurumu: FIYAT_SURUMU
+  };
+}
+
+function istemciDurumunaCevir(durumObj) {
+  const d = durumNormal(durumObj);
+  return {
+    gun: 1,
+    altin: d.altin,
+    banka: d.banka,
+    stok: d.stok,
+    fiyat: d.fiyat,
+    toplamVergi: d.ToplamVergi,
+    vergiBorcu: d.VergiBorcu,
+    sonGunBitisZamani: d.sonGunBitisZamani,
+    fiyatSurumu: FIYAT_SURUMU
+  };
+}
 
 mongoose
   .connect(MONGODB_URI)
@@ -117,6 +181,32 @@ async function veriyiKaydet(doc) {
   fs.writeFileSync(dosyaYolu, JSON.stringify(temizDoc, null, 2), "utf8");
 }
 
+function oyuncuEngelliMi(oyuncu) {
+  return oyuncu && (oyuncu.engelli === true || oyuncu.engelli === "evet");
+}
+
+function ipKaydet(oyuncu, ip) {
+  if (!ip) return;
+  if (!Array.isArray(oyuncu.ipListesi)) {
+    oyuncu.ipListesi = [];
+  }
+  if (!oyuncu.ipListesi.includes(ip)) {
+    oyuncu.ipListesi.push(ip);
+  }
+}
+
+function sifreDogruMu(oyuncu, sifre) {
+  if (!oyuncu || !sifre) return false;
+  const girilenHash = sifreHashle(sifre);
+  if (oyuncu.sifreHash && String(oyuncu.sifreHash) === girilenHash) {
+    return true;
+  }
+  if (oyuncu.sifre && String(oyuncu.sifre) === String(sifre)) {
+    return true;
+  }
+  return false;
+}
+
 function adminYetkiKontrol(req, res, next) {
   const anahtar =
     req.headers["x-admin-key"] ||
@@ -137,8 +227,10 @@ function oyunculariBicimlendir(kullanicilarObj) {
     const durum = k.durum && typeof k.durum === "object" ? k.durum : {};
 
     const altin = Number(durum.altin ?? k.altin ?? 0);
-    const vergiBorcu = Number(durum.VergiBorcu ?? durum.vergiBorcu ?? k.vergiBorcu ?? 0);
-    const engelli = Boolean(k.engelli === true || k.engelli === "evet");
+    const vergiBorcu = Number(
+      durum.VergiBorcu ?? durum.vergiBorcu ?? k.vergiBorcu ?? 0
+    );
+    const engelli = oyuncuEngelliMi(k);
     const telefon = k.telefon || "-";
 
     const hamIp = Array.isArray(k.ipListesi)
@@ -198,6 +290,188 @@ app.get("/panel-yagiz", (req, res) => {
   res.status(404).send("admin.html bulunamadi.");
 });
 
+app.post("/api/kayit", async (req, res) => {
+  try {
+    const kullaniciAdi = String(req.body?.kullaniciAdi || "")
+      .trim()
+      .toLowerCase();
+    const sifre = String(req.body?.sifre || "");
+    const telefon = String(req.body?.telefon || "").trim();
+    const gelenDurum = req.body?.durum;
+
+    if (!/^[a-z0-9_]{3,16}$/.test(kullaniciAdi)) {
+      return res.status(400).json({
+        ok: false,
+        hata: "Kullanıcı adı 3-16 karakter (harf, rakam veya alt çizgi) olmalıdır."
+      });
+    }
+    if (sifre.length < 4) {
+      return res.status(400).json({
+        ok: false,
+        hata: "Şifre en az 4 karakter olmalıdır."
+      });
+    }
+
+    const doc = await veriyiGetir();
+    if (doc.kullanicilar[kullaniciAdi]) {
+      return res.status(409).json({
+        ok: false,
+        hata: "Bu kullanıcı adı zaten kayıtlı. Giriş Yap'ı kullan."
+      });
+    }
+
+    const ilkDurum = durumNormal(
+      gelenDurum
+        ? {
+            ...gelenDurum,
+            ToplamVergi: gelenDurum.toplamVergi ?? gelenDurum.ToplamVergi,
+            VergiBorcu: gelenDurum.vergiBorcu ?? gelenDurum.VergiBorcu
+          }
+        : null
+    );
+
+    const yeniKayit = {
+      sifreHash: sifreHashle(sifre),
+      telefon,
+      ipListesi: [istemciIpAl(req)],
+      engelli: false,
+      durum: ilkDurum
+    };
+
+    doc.kullanicilar[kullaniciAdi] = yeniKayit;
+    logEkle(doc, `${kullaniciAdi} yeni hesap olusturdu`);
+    await veriyiKaydet(doc);
+
+    res.json({
+      ok: true,
+      kullaniciAdi,
+      durum: istemciDurumunaCevir(ilkDurum)
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, hata: err.message });
+  }
+});
+
+app.post("/api/giris", async (req, res) => {
+  try {
+    const kullaniciAdi = String(req.body?.kullaniciAdi || "")
+      .trim()
+      .toLowerCase();
+    const sifre = String(req.body?.sifre || "");
+
+    const doc = await veriyiGetir();
+    const oyuncu = doc.kullanicilar[kullaniciAdi];
+
+    if (!oyuncu || !sifreDogruMu(oyuncu, sifre)) {
+      return res.status(401).json({
+        ok: false,
+        hata: "Kullanıcı adı veya şifre hatalı."
+      });
+    }
+
+    if (oyuncuEngelliMi(oyuncu)) {
+      return res.status(403).json({
+        ok: false,
+        hata: "Hesabınız engellendi."
+      });
+    }
+
+    oyuncu.sifreHash = sifreHashle(sifre);
+    delete oyuncu.sifre;
+    ipKaydet(oyuncu, istemciIpAl(req));
+    oyuncu.durum = durumNormal(oyuncu.durum);
+
+    await veriyiKaydet(doc);
+
+    res.json({
+      ok: true,
+      kullaniciAdi,
+      durum: istemciDurumunaCevir(oyuncu.durum)
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, hata: err.message });
+  }
+});
+
+app.post("/api/sifre-sifirla", async (req, res) => {
+  try {
+    const kullaniciAdi = String(req.body?.kullaniciAdi || "")
+      .trim()
+      .toLowerCase();
+    const telefon = telefonTemizle(req.body?.telefon);
+    const yeniSifre = String(req.body?.yeniSifre || "");
+
+    if (yeniSifre.length < 4) {
+      return res.status(400).json({
+        ok: false,
+        hata: "Yeni şifre en az 4 karakter olmalıdır."
+      });
+    }
+
+    const doc = await veriyiGetir();
+    const oyuncu = doc.kullanicilar[kullaniciAdi];
+    if (!oyuncu) {
+      return res.status(404).json({ ok: false, hata: "Oyuncu bulunamadı." });
+    }
+
+    if (!telefon || telefonTemizle(oyuncu.telefon) !== telefon) {
+      return res.status(400).json({
+        ok: false,
+        hata: "Kayıtlı telefon numarası eşleşmedi."
+      });
+    }
+
+    oyuncu.sifreHash = sifreHashle(yeniSifre);
+    delete oyuncu.sifre;
+    logEkle(doc, `${kullaniciAdi} sifresini yeniledi`);
+    await veriyiKaydet(doc);
+
+    res.json({ ok: true, mesaj: "Şifreniz başarıyla yenilendi." });
+  } catch (err) {
+    res.status(500).json({ ok: false, hata: err.message });
+  }
+});
+
+app.post("/api/senkronize", async (req, res) => {
+  try {
+    const kullaniciAdi = String(req.body?.kullaniciAdi || "")
+      .trim()
+      .toLowerCase();
+    const sifre = String(req.body?.sifre || "");
+    const gelenDurum = req.body?.durum;
+
+    const doc = await veriyiGetir();
+    const oyuncu = doc.kullanicilar[kullaniciAdi];
+
+    if (!oyuncu || !sifreDogruMu(oyuncu, sifre)) {
+      return res.status(401).json({ ok: false, hata: "Yetkisiz istek" });
+    }
+
+    if (oyuncuEngelliMi(oyuncu)) {
+      return res.status(403).json({ ok: false, hata: "Hesabınız engellendi." });
+    }
+
+    ipKaydet(oyuncu, istemciIpAl(req));
+
+    if (gelenDurum && typeof gelenDurum === "object") {
+      oyuncu.durum = durumNormal({
+        ...oyuncu.durum,
+        ...gelenDurum,
+        ToplamVergi: gelenDurum.toplamVergi ?? gelenDurum.ToplamVergi,
+        VergiBorcu: gelenDurum.vergiBorcu ?? gelenDurum.VergiBorcu
+      });
+      await veriyiKaydet(doc);
+    }
+
+    res.json({
+      ok: true,
+      durum: istemciDurumunaCevir(oyuncu.durum)
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, hata: err.message });
+  }
+});
+
 app.get("/api/admin/veriler", adminYetkiKontrol, async (req, res) => {
   try {
     const doc = await veriyiGetir();
@@ -234,7 +508,10 @@ app.post("/api/admin/altin", adminYetkiKontrol, async (req, res) => {
     const yeniAltin = Math.max(0, mevcutAltin + fark);
     oyuncu.durum.altin = yeniAltin;
 
-    logEkle(doc, `${kullaniciAdi} altin guncellendi (${fark >= 0 ? "+" : ""}${fark} -> ${yeniAltin})`);
+    logEkle(
+      doc,
+      `${kullaniciAdi} altin guncellendi (${fark >= 0 ? "+" : ""}${fark} -> ${yeniAltin})`
+    );
     await veriyiKaydet(doc);
 
     res.json({ ok: true, yeniAltin });
