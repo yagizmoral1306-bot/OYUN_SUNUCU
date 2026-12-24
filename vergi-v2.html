@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deneme Oyunu — Parçalı Vergi Ödeme Testi</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #14181f;
+      color: #f4f6f8;
+      margin: 0;
+      padding: 0 16px 16px 16px;
+    }
+    .test-banner {
+      background: #2b2111;
+      border: 1px solid #d29922;
+      color: #f2cc60;
+      padding: 10px 14px;
+      border-radius: 0 0 10px 10px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .ust-menu {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .sekme-btn {
+      flex: 1;
+      background: #28313e;
+      color: #dce3ea;
+      margin-right: 0;
+    }
+    .sekme-aktif {
+      background: #2f81f7;
+      color: #fff;
+    }
+    .kart {
+      background: #1f2630;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .hesap-satir {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .bilgi {
+      color: #9ba7b4;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    .durum-mesaj {
+      color: #7ee787;
+      font-size: 14px;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+    .uyari-mesaj {
+      color: #f85149;
+    }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-right: 8px;
+      margin-top: 6px;
+      background: #2f81f7;
+      color: #fff;
+    }
+    button.ikincil-btn {
+      background: #28313e;
+      color: #dce3ea;
+    }
+    .alan-grubu {
+      display: inline-flex;
+      flex-direction: column;
+      margin-right: 10px;
+      margin-top: 6px;
+      vertical-align: top;
+    }
+    .alan-etiket {
+      font-size: 12px;
+      color: #9ba7b4;
+      margin-bottom: 4px;
+    }
+    input[type="number"],
+    input[type="text"],
+    input[type="password"] {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #3a4556;
+      background: #14181f;
+      color: #f4f6f8;
+      font-size: 14px;
+      width: 170px;
+    }
+    .gizli { display: none; }
+  </style>
+</head>
+<body>
+  <div class="test-banner">
+    <strong>Test Ortamı (/test-vergi-odeme):</strong> Ana oyun dosyalarına dokunulmadan parçalı vergi ödeme özelliği burada test edilir.
+  </div>
+
+  <div class="kart" id="hesapKart">
+    <div id="girisFormAlani">
+      <h3>Test Girişi</h3>
+      <p class="bilgi">İstersen giriş yapmadan yerel test edebilir veya hesabınla sunucuya bağlanabilirsin.</p>
+      <div>
+        <div class="alan-grubu">
+          <label class="alan-etiket" for="hesapKullanici">Kullanıcı Adı</label>
+          <input type="text" id="hesapKullanici" placeholder="ör: oyuncu_1" />
+        </div>
+        <div class="alan-grubu">
+          <label class="alan-etiket" for="hesapSifre">Şifre</label>
+          <input type="password" id="hesapSifre" placeholder="şifre" />
+        </div>
+      </div>
+      <div>
+        <button type="button" onclick="hesapGirisYap()">Giriş Yap</button>
+        <button type="button" class="ikincil-btn" onclick="testBorcEkle(40)">Test: +40 Vergi Borcu Ekle</button>
+      </div>
+    </div>
+
+    <div id="aktifHesapAlani" class="gizli">
+      <div class="hesap-satir">
+        <div>
+          <strong>Aktif Oyuncu:</strong> <span id="aktifKullaniciAdi">-</span>
+          <span class="bilgi" id="sunucuSenkronDurum"> • Hazır</span>
+        </div>
+        <div>
+          <button type="button" class="ikincil-btn" onclick="testBorcEkle(40)">Test: +40 Borç Ekle</button>
+          <button type="button" onclick="hesapCikisYap()">Çıkış Yap</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hesapMesaj" class="durum-mesaj"></div>
+  </div>
+
+  <div class="ust-menu">
+    <button type="button" id="btnVergi" class="sekme-btn sekme-aktif" onclick="sayfaGoster('vergi')">Vergi Dairesi</button>
+    <button type="button" id="btnOyun" class="sekme-btn" onclick="sayfaGoster('oyun')">Piyasa / Gün</button>
+  </div>
+
+  <div id="sayfaVergi">
+    <div class="kart">
+      <h2>Vergi Dairesi</h2>
+      <p class="bilgi">Ödemek istediğin tutarı girip kısmi ödeme yapabilir veya tamamını ödeyebilirsin.</p>
+      <p>Toplam Oluşan Vergi: <strong id="toplamVergi">0</strong> Altın</p>
+      <p>Ödenecek Vergi Borcu: <strong id="vergiBorcu">0</strong> Altın</p>
+      <p>Mevcut Altının: <strong id="vergiAltin">1000</strong> Altın</p>
+
+      <div>
+        <div class="alan-grubu">
+          <label class="alan-etiket" for="vergiOdemeMiktar">Ödenecek Tutar (Altın)</label>
+          <input type="number" id="vergiOdemeMiktar" min="1" value="20" aria-label="Ödenecek Vergi Miktarı" />
+        </div>
+        <button type="button" onclick="vergiMiktarOde()">Miktar Kadar Öde</button>
+        <button type="button" class="ikincil-btn" onclick="vergiTamaminiOde()">Tüm Borcu Öde</button>
+      </div>
+      <div id="vergiMesaj" class="durum-mesaj"></div>
+    </div>
+  </div>
+
+  <div id="sayfaOyun" class="gizli">
+    <div class="kart">
+      <h2>Piyasa (Hızlı Test)</h2>
+      <p>Altın: <strong id="altin">1000</strong> | Stok: <strong id="stok">0</strong> | Fiyat: <strong id="fiyat">13</strong></p>
+      <button type="button" onclick="bugdayAl()">1 Buğday Al</button>
+      <button type="button" onclick="bugdaySat()">1 Buğday Sat (+Vergi)</button>
+      <div id="oyunMesaj" class="durum-mesaj"></div>
+    </div>
+  </div>
+
+  <script>
+    const ANAHTAR = "denemeOyunuKayit_v1";
+    const OTURUM_ANAHTARI = "denemeOyunuOturum_v1";
+    const GUNCEL_FIYAT = 13;
+    const FIYAT_SURUMU = "fiyat_13_v2";
+
+    let aktifOturum = null;
+    let senkronKuyrugu = Promise.resolve();
+
+    function guvenliSayi(deger, varsayilan) {
+      const sayi = Number(deger);
+      return Number.isFinite(sayi) ? sayi : varsayilan;
+    }
+
+    function durumNormalizeEt(veri) {
+      const varsayilan = {
+        gun: 1,
+        altin: 1000,
+        banka: 0,
+        stok: 0,
+        fiyat: GUNCEL_FIYAT,
+        toplamVergi: 0,
+        vergiBorcu: 0,
+        sonGunBitisZamani: 0,
+        fiyatSurumu: FIYAT_SURUMU
+      };
+      if (!veri || typeof veri !== "object") return varsayilan;
+      return {
+        gun: Math.max(1, guvenliSayi(veri.gun, 1)),
+        altin: Math.max(0, guvenliSayi(veri.altin, 1000)),
+        banka: Math.max(0, guvenliSayi(veri.banka, 0)),
+        stok: Math.max(0, guvenliSayi(veri.stok, 0)),
+        fiyat: veri.fiyatSurumu === FIYAT_SURUMU ? Math.max(1, guvenliSayi(veri.fiyat, GUNCEL_FIYAT)) : GUNCEL_FIYAT,
+        toplamVergi: Math.max(0, guvenliSayi(veri.toplamVergi, 0)),
+        vergiBorcu: Math.max(0, guvenliSayi(veri.vergiBorcu, 0)),
+        sonGunBitisZamani: Math.max(0, guvenliSayi(veri.sonGunBitisZamani, 0)),
+        fiyatSurumu: FIYAT_SURUMU
+      };
+    }
+
+    function kayitYukle() {
+      try {
+        const ham = localStorage.getItem(ANAHTAR);
+        return durumNormalizeEt(ham ? JSON.parse(ham) : null);
+      } catch (e) {
+        return durumNormalizeEt(null);
+      }
+    }
+
+    let durum = kayitYukle();
+
+    function oturumYukle() {
+      try {
+        const ham = sessionStorage.getItem(OTURUM_ANAHTARI);
+        if (!ham) return null;
+        const veri = JSON.parse(ham);
+        if (veri && veri.kullaniciAdi && veri.sifre) {
+          return { kullaniciAdi: String(veri.kullaniciAdi), sifre: String(veri.sifre) };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function oturumKaydet(oturum) {
+      aktifOturum = oturum;
+      try {
+        if (oturum) sessionStorage.setItem(OTURUM_ANAHTARI, JSON.stringify(oturum));
+        else sessionStorage.removeItem(OTURUM_ANAHTARI);
+      } catch (e) {}
+      hesapArayuzunuGuncelle();
+    }
+
+    function hesapArayuzunuGuncelle() {
+      const girisAlani = document.getElementById("girisFormAlani");
+      const aktifAlani = document.getElementById("aktifHesapAlani");
+      const adSpan = document.getElementById("aktifKullaniciAdi");
+      if (!girisAlani || !aktifAlani) return;
+      if (aktifOturum) {
+        girisAlani.classList.add("gizli");
+        aktifAlani.classList.remove("gizli");
+        if (adSpan) adSpan.textContent = aktifOturum.kullaniciAdi;
+      } else {
+        girisAlani.classList.remove("gizli");
+        aktifAlani.classList.add("gizli");
+        if (adSpan) adSpan.textContent = "-";
+      }
+    }
+
+    function mesajYaz(alanId, metin, hataMi = false) {
+      const el = document.getElementById(alanId);
+      if (!el) return;
+      el.textContent = metin;
+      el.className = hataMi ? "durum-mesaj uyari-mesaj" : "durum-mesaj";
+    }
+
+    function metinYazId(id, deger) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(deger);
+    }
+
+    function ekraniGuncelle() {
+      metinYazId("toplamVergi", durum.toplamVergi);
+      metinYazId("vergiBorcu", durum.vergiBorcu);
+      metinYazId("vergiAltin", durum.altin);
+      metinYazId("altin", durum.altin);
+      metinYazId("stok", durum.stok);
+      metinYazId("fiyat", durum.fiyat);
+    }
+
+    async function kaydet() {
+      durum = durumNormalizeEt(durum);
+      try {
+        localStorage.setItem(ANAHTAR, JSON.stringify(durum));
+      } catch (e) {}
+      if (!aktifOturum) return;
+
+      const oturumAnlik = { ...aktifOturum };
+      const durumAnlik = { ...durum };
+      senkronKuyrugu = senkronKuyrugu.then(async () => {
+        try {
+          const yanit = await fetch("/api/senkronize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              kullaniciAdi: oturumAnlik.kullaniciAdi,
+              sifre: oturumAnlik.sifre,
+              durum: durumAnlik
+            })
+          });
+          const veri = await yanit.json();
+          if (yanit.ok && veri.durum) {
+            durum = durumNormalizeEt(veri.durum);
+            localStorage.setItem(ANAHTAR, JSON.stringify(durum));
+            ekraniGuncelle();
+          }
+        } catch (e) {}
+      });
+      return senkronKuyrugu;
+    }
+
+    async function sunucudanVeriYenile() {
+      if (!aktifOturum) return;
+      try {
+        const yanit = await fetch("/api/giris", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kullaniciAdi: aktifOturum.kullaniciAdi,
+            sifre: aktifOturum.sifre
+          })
+        });
+        const veri = await yanit.json();
+        if (yanit.ok && veri.durum) {
+          durum = durumNormalizeEt(veri.durum);
+          localStorage.setItem(ANAHTAR, JSON.stringify(durum));
+          ekraniGuncelle();
+        }
+      } catch (e) {}
+    }
+
+    async function hesapGirisYap() {
+      const kullaniciAdi = document.getElementById("hesapKullanici").value.trim().toLowerCase();
+      const sifre = document.getElementById("hesapSifre").value;
+      try {
+        const yanit = await fetch("/api/giris", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kullaniciAdi, sifre })
+        });
+        const veri = await yanit.json();
+        if (!yanit.ok) {
+          mesajYaz("hesapMesaj", veri.hata || "Giriş başarısız.", true);
+          return;
+        }
+        durum = durumNormalizeEt(veri.durum);
+        localStorage.setItem(ANAHTAR, JSON.stringify(durum));
+        oturumKaydet({ kullaniciAdi: veri.kullaniciAdi, sifre });
+        ekraniGuncelle();
+        mesajYaz("hesapMesaj", `${veri.kullaniciAdi} giriş yaptı.`);
+      } catch (e) {
+        mesajYaz("hesapMesaj", "Sunucuya bağlanılamadı.", true);
+      }
+    }
+
+    async function hesapCikisYap() {
+      await kaydet();
+      oturumKaydet(null);
+      mesajYaz("hesapMesaj", "Çıkış yapıldı.");
+    }
+
+    function sayfaGoster(sayfa) {
+      const vergiEl = document.getElementById("sayfaVergi");
+      const oyunEl = document.getElementById("sayfaOyun");
+      const btnVergi = document.getElementById("btnVergi");
+      const btnOyun = document.getElementById("btnOyun");
+      if (sayfa === "oyun") {
+        vergiEl.classList.add("gizli");
+        oyunEl.classList.remove("gizli");
+        btnVergi.classList.remove("sekme-aktif");
+        btnOyun.classList.add("sekme-aktif");
+      } else {
+        oyunEl.classList.add("gizli");
+        vergiEl.classList.remove("gizli");
+        btnOyun.classList.remove("sekme-aktif");
+        btnVergi.classList.add("sekme-aktif");
+      }
+      ekraniGuncelle();
+    }
+
+    function testBorcEkle(tutar) {
+      durum.vergiBorcu += tutar;
+      durum.toplamVergi += tutar;
+      kaydet();
+      ekraniGuncelle();
+      mesajYaz("vergiMesaj", `Test için +${tutar} Altın vergi borcu eklendi.`);
+    }
+
+    function vergiMiktarOde() {
+      const kutu = document.getElementById("vergiOdemeMiktar");
+      const istenen = Math.floor(Number(kutu ? kutu.value : 0));
+
+      if (!Number.isFinite(istenen) || istenen <= 0) {
+        mesajYaz("vergiMesaj", "Geçerli ve sıfırdan büyük bir tutar gir.", true);
+        return;
+      }
+
+      if (durum.vergiBorcu <= 0) {
+        mesajYaz("vergiMesaj", "Ödenecek vergi borcun bulunmuyor.");
+        return;
+      }
+
+      if (durum.altin <= 0) {
+        mesajYaz("vergiMesaj", "Vergi ödemek için altının yok.", true);
+        return;
+      }
+
+      const odenecek = Math.min(istenen, durum.vergiBorcu, durum.altin);
+      durum.altin -= odenecek;
+      durum.vergiBorcu -= odenecek;
+      kaydet();
+      ekraniGuncelle();
+
+      if (odenecek < istenen) {
+        mesajYaz("vergiMesaj", `${odenecek} Altın ödendi (mevcut altın veya kalan borç kadar). Kalan borç: ${durum.vergiBorcu} Altın.`);
+      } else if (durum.vergiBorcu === 0) {
+        mesajYaz("vergiMesaj", `${odenecek} Altın vergi borcu ödendi. Borcun tamamen kapandı.`);
+      } else {
+        mesajYaz("vergiMesaj", `${odenecek} Altın ödendi. Kalan vergi borcu: ${durum.vergiBorcu} Altın.`);
+      }
+    }
+
+    function vergiTamaminiOde() {
+      if (durum.vergiBorcu <= 0) {
+        mesajYaz("vergiMesaj", "Ödenecek vergi borcun bulunmuyor.");
+        return;
+      }
+      if (durum.altin <= 0) {
+        mesajYaz("vergiMesaj", "Vergi borcunu ödemek için altının yok.", true);
+        return;
+      }
+      const odenecek = Math.min(durum.altin, durum.vergiBorcu);
+      durum.altin -= odenecek;
+      durum.vergiBorcu -= odenecek;
+      kaydet();
+      ekraniGuncelle();
+      mesajYaz("vergiMesaj", `${odenecek} Altın ödendi. Kalan vergi borcu: ${durum.vergiBorcu} Altın.`);
+    }
+
+    function bugdayAl() {
+      if (durum.altin < durum.fiyat) {
+        mesajYaz("oyunMesaj", "Yeterli altının yok.", true);
+        return;
+      }
+      durum.altin -= durum.fiyat;
+      durum.stok += 1;
+      kaydet();
+      ekraniGuncelle();
+      mesajYaz("oyunMesaj", "1 buğday alındı.");
+    }
+
+    function bugdaySat() {
+      if (durum.stok <= 0) {
+        mesajYaz("oyunMesaj", "Satacak buğdayın yok.", true);
+        return;
+      }
+      const vergi = Math.floor(durum.fiyat * 0.10);
+      const net = durum.fiyat - vergi;
+      durum.stok -= 1;
+      durum.altin += net;
+      durum.toplamVergi += vergi;
+      durum.vergiBorcu += vergi;
+      kaydet();
+      ekraniGuncelle();
+      mesajYaz("oyunMesaj", `1 buğday satıldı (+${net} Altın, Vergi Borcu +${vergi}).`);
+    }
+
+    aktifOturum = oturumYukle();
+    hesapArayuzunuGuncelle();
+    ekraniGuncelle();
+    if (aktifOturum) sunucudanVeriYenile();
+  </script>
+</body>
+</html>
