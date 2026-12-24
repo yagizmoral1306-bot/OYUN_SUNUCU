@@ -228,20 +228,48 @@ function adminYetkiKontrol(req, res, next) {
   next();
 }
 
+function oyuncuAltininiAl(k) {
+  const durum = k.durum && typeof k.durum === "object" ? k.durum : {};
+  const icVeri = k.veri && typeof k.veri === "object" ? k.veri : {};
+  const deger =
+    durum.altin ??
+    durum.Altin ??
+    k.altin ??
+    k.Altin ??
+    icVeri.altin ??
+    0;
+  const sayi = Number(deger);
+  return Number.isFinite(sayi) ? sayi : 0;
+}
+
+function oyuncuVergisiniAl(k) {
+  const durum = k.durum && typeof k.durum === "object" ? k.durum : {};
+  const icVeri = k.veri && typeof k.veri === "object" ? k.veri : {};
+  const deger =
+    durum.VergiBorcu ??
+    durum.vergiBorcu ??
+    durum.vergi ??
+    k.VergiBorcu ??
+    k.vergiBorcu ??
+    k.vergi ??
+    icVeri.VergiBorcu ??
+    icVeri.vergiBorcu ??
+    0;
+  const sayi = Number(deger);
+  return Number.isFinite(sayi) ? sayi : 0;
+}
+
 function oyunculariBicimlendir(kullanicilarObj) {
   const liste = [];
   const ipHaritasi = {};
 
   for (const [kullaniciAdi, u] of Object.entries(kullanicilarObj || {})) {
     const k = u && typeof u === "object" ? u : {};
-    const durum = k.durum && typeof k.durum === "object" ? k.durum : {};
 
-    const altin = Number(durum.altin ?? k.altin ?? 0);
-    const vergiBorcu = Number(
-      durum.VergiBorcu ?? durum.vergiBorcu ?? k.vergiBorcu ?? 0
-    );
+    const altin = oyuncuAltininiAl(k);
+    const vergiBorcu = oyuncuVergisiniAl(k);
     const engelli = oyuncuEngelliMi(k);
-    const telefon = k.telefon || "-";
+    const telefon = k.telefon || k.tel || "-";
 
     const hamIp = Array.isArray(k.ipListesi)
       ? k.ipListesi
@@ -293,27 +321,62 @@ async function ozetYanitiOlustur(res) {
   });
 }
 
+function oyuncuAnahtariniBul(kullanicilarObj, arananAd) {
+  const temiz = String(arananAd || "").trim();
+  if (!temiz) return null;
+  if (kullanicilarObj[temiz]) return temiz;
+  const kucuk = temiz.toLowerCase();
+  if (kullanicilarObj[kucuk]) return kucuk;
+  return (
+    Object.keys(kullanicilarObj).find(
+      (anahtar) => String(anahtar).trim().toLowerCase() === kucuk
+    ) || null
+  );
+}
+
 async function mudahaleIsle(req, res) {
-  const body = req.body || {};
-  const kullaniciAdi = String(
-    body.kullaniciAdi || body.hedefOyuncu || body.oyuncu || ""
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const query = req.query && typeof req.query === "object" ? req.query : {};
+
+  const hamAd =
+    body.kullaniciAdi ??
+    body.hedefOyuncu ??
+    body.oyuncu ??
+    body.oyuncuAdi ??
+    body.kullanici_adi ??
+    body.seciliOyuncu ??
+    body.hedef ??
+    body.ad ??
+    body.username ??
+    query.kullaniciAdi ??
+    query.hedefOyuncu ??
+    query.oyuncu ??
+    query.ad ??
+    "";
+
+  const islem = String(
+    body.islem ??
+      body.tur ??
+      body.tip ??
+      body.aksiyon ??
+      body.action ??
+      query.islem ??
+      ""
   )
     .trim()
     .toLowerCase();
-  const islem = String(body.islem || body.tur || body.tip || body.aksiyon || "")
-    .trim()
-    .toLowerCase();
 
-  if (!kullaniciAdi) {
+  if (!String(hamAd).trim()) {
     return res.status(400).json({ ok: false, hata: "Oyuncu adi eksik" });
   }
 
   const doc = await veriyiGetir();
-  const oyuncu = doc.kullanicilar[kullaniciAdi];
-  if (!oyuncu) {
+  const gercekAd = oyuncuAnahtariniBul(doc.kullanicilar, hamAd);
+  if (!gercekAd) {
     return res.status(404).json({ ok: false, hata: "Oyuncu bulunamadi" });
   }
 
+  const oyuncu = doc.kullanicilar[gercekAd];
   if (!oyuncu.durum || typeof oyuncu.durum !== "object") {
     oyuncu.durum = {};
   }
@@ -322,19 +385,21 @@ async function mudahaleIsle(req, res) {
     islem === "altin" ||
     islem === "altin_guncelle" ||
     islem === "altin_ekle" ||
-    body.miktar !== undefined ||
-    body.altin !== undefined
+    islem === "altin_cikar" ||
+    (islem === "" && (body.miktar !== undefined || body.altin !== undefined))
   ) {
-    const fark = Number(body.miktar ?? body.altin ?? 0);
-    if (Number.isNaN(fark)) {
+    const hamMiktar = Number(body.miktar ?? body.altin ?? query.miktar ?? 0);
+    if (Number.isNaN(hamMiktar)) {
       return res.status(400).json({ ok: false, hata: "Gecersiz altin miktari" });
     }
-    const mevcutAltin = Number(oyuncu.durum.altin ?? oyuncu.altin ?? 0);
+    const fark = islem === "altin_cikar" ? -Math.abs(hamMiktar) : hamMiktar;
+    const mevcutAltin = oyuncuAltininiAl(oyuncu);
     const yeniAltin = Math.max(0, mevcutAltin + fark);
     oyuncu.durum.altin = yeniAltin;
+    oyuncu.altin = yeniAltin;
     logEkle(
       doc,
-      `${kullaniciAdi} altin guncellendi (${fark >= 0 ? "+" : ""}${fark} -> ${yeniAltin})`
+      `${gercekAd} altin guncellendi (${fark >= 0 ? "+" : ""}${fark} -> ${yeniAltin})`
     );
     await veriyiKaydet(doc);
     return res.json({ ok: true, yeniAltin, altin: yeniAltin });
@@ -343,11 +408,14 @@ async function mudahaleIsle(req, res) {
   if (
     islem === "vergi_sil" ||
     islem === "vergi" ||
-    islem === "vergi_borcu_sil"
+    islem === "vergi_borcu_sil" ||
+    islem === "vergiborcususil"
   ) {
     oyuncu.durum.VergiBorcu = 0;
     oyuncu.durum.vergiBorcu = 0;
-    logEkle(doc, `${kullaniciAdi} vergi borcu silindi`);
+    oyuncu.VergiBorcu = 0;
+    oyuncu.vergiBorcu = 0;
+    logEkle(doc, `${gercekAd} vergi borcu silindi`);
     await veriyiKaydet(doc);
     return res.json({ ok: true, vergiBorcu: 0 });
   }
@@ -356,18 +424,20 @@ async function mudahaleIsle(req, res) {
     islem === "engel" ||
     islem === "engelle" ||
     islem === "engel_kaldir" ||
-    body.engelli !== undefined
+    islem === "engellikaddir" ||
+    islem === "engelkaldir" ||
+    (islem === "" && body.engelli !== undefined)
   ) {
     const yeniEngel =
       body.engelli !== undefined
         ? Boolean(body.engelli)
-        : islem === "engel_kaldir"
+        : islem.includes("kaldir")
         ? false
         : !oyuncuEngelliMi(oyuncu);
     oyuncu.engelli = yeniEngel;
     logEkle(
       doc,
-      `${kullaniciAdi} ${yeniEngel ? "engellendi" : "engeli kaldirildi"}`
+      `${gercekAd} ${yeniEngel ? "engellendi" : "engeli kaldirildi"}`
     );
     await veriyiKaydet(doc);
     return res.json({ ok: true, engelli: yeniEngel });
