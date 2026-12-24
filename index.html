@@ -7,231 +7,490 @@
   <style>
     body {
       font-family: Arial, sans-serif;
-      background: #1b222c;
-      color: #eef2f6;
+      background: #14181f;
+      color: #f4f6f8;
       margin: 0;
-      padding: 20px;
+      padding: 0 16px 16px 16px;
     }
-    .kapsayici {
-      max-width: 900px;
-      margin: 0 auto;
-    }
-    .kart {
-      background: #252f3d;
-      border: 1px solid #394659;
-      border-radius: 8px;
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-    .alan-grubu {
-      margin-bottom: 12px;
-    }
-    .alan-etiket {
+    .ust-whatsapp-serit {
       display: block;
-      margin-bottom: 6px;
-      font-size: 14px;
-    }
-    input[type="text"],
-    input[type="password"],
-    input[type="number"] {
-      padding: 8px 10px;
-      border-radius: 6px;
-      border: 1px solid #4a5b73;
-      background: #161c24;
-      color: #ffffff;
-    }
-    button {
-      padding: 8px 14px;
-      border: none;
-      border-radius: 6px;
-      background: #2f80ed;
-      color: #ffffff;
+      width: 100%;
+      box-sizing: border-box;
+      background: #25d366;
+      color: #111;
+      text-align: center;
+      font-weight: bold;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      border-radius: 0 0 10px 10px;
       cursor: pointer;
-      margin-right: 8px;
-      margin-top: 4px;
     }
-    button:hover {
-      background: #2369c7;
-    }
-    .ikincil-btn {
-      background: #475569;
-    }
-    .ikincil-btn:hover {
-      background: #334155;
-    }
-    .sekmeler {
+    .ust-menu {
       display: flex;
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
-    .gizli {
-      display: none;
+    .sekme-btn {
+      flex: 1;
+      background: #28313e;
+      color: #dce3ea;
+      margin-right: 0;
+    }
+    .sekme-aktif {
+      background: #2f81f7;
+      color: #fff;
+    }
+    .kart {
+      background: #1f2630;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .hesap-satir {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
     .bilgi {
-      color: #cbd5e1;
+      color: #9ba7b4;
       font-size: 14px;
+      margin-top: 8px;
     }
     .durum-mesaj {
-      margin-top: 10px;
+      color: #7ee787;
       font-size: 14px;
-      color: #93c5fd;
+      margin-top: 10px;
+      min-height: 18px;
     }
-    .hata-metni {
-      color: #fca5a5;
+    .uyari-mesaj {
+      color: #f85149;
     }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-right: 8px;
+      margin-top: 6px;
+      background: #2f81f7;
+      color: #fff;
+    }
+    button.ikincil-btn {
+      background: #28313e;
+      color: #dce3ea;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .alan-grubu {
+      display: inline-flex;
+      flex-direction: column;
+      margin-right: 10px;
+      margin-top: 6px;
+      vertical-align: top;
+    }
+    .alan-etiket {
+      font-size: 12px;
+      color: #9ba7b4;
+      margin-bottom: 4px;
+    }
+    input[type="number"],
+    input[type="text"],
+    input[type="password"],
+    input[type="tel"] {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #3a4556;
+      background: #14181f;
+      color: #f4f6f8;
+      font-size: 14px;
+      width: 160px;
+    }
+    .sifre-sifirla-kutu {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #2e3846;
+    }
+    .gun,
+    .hizli-gun {
+      background: #2f81f7;
+      color: #fff;
+      width: 100%;
+      margin-right: 0;
+    }
+    .gun {
+      margin-top: 10px;
+    }
+    .hizli-gun {
+      margin-top: 8px;
+    }
+    .gizli { display: none; }
   </style>
 </head>
 <body>
-  <div class="kapsayici">
-    <div class="kart" id="girisKarti">
-      <h2>Hesap Girişi</h2>
-      <div class="alan-grubu">
-        <label class="alan-etiket" for="girisKullanici">Kullanıcı Adı</label>
-        <input type="text" id="girisKullanici" placeholder="oyuncu_1" />
+  <div class="ust-whatsapp-serit" onclick="adminWhatsappAc()">
+    Admin WhatsApp İletişim
+  </div>
+
+  <div class="kart" id="hesapKart">
+    <div id="girisFormAlani">
+      <h3>Oyuncu Giriş / Kayıt</h3>
+      <p class="bilgi">
+        Kullanıcı adı 3-16 karakter (harf, rakam veya alt çizgi) olmalıdır; gerçek ad veya telefon gibi kişisel bilgilerini kullanıcı adı yapma. Mevcut oyunun varsa aynı tarayıcıdan <strong>Kayıt Ol</strong> dediğinde verilerin hesabına aktarılır; zaten hesabın varsa <strong>Giriş Yap</strong>'ı kullan.
+      </p>
+      <div>
+        <div class="alan-grubu">
+          <label class="alan-etiket" for="hesapKullanici">Kullanıcı Adı</label>
+          <input type="text" id="hesapKullanici" placeholder="ör: oyuncu_1" aria-label="Kullanıcı Adı" />
+        </div>
+        <div class="alan-grubu">
+          <label class="alan-etiket" for="hesapSifre">Şifre</label>
+          <input type="password" id="hesapSifre" placeholder="en az 4 karakter" aria-label="Şifre" />
+        </div>
+        <div class="alan-grubu">
+          <label class="alan-etiket" for="hesapTelefon">Telefon Numarası</label>
+          <input type="tel" id="hesapTelefon" placeholder="05xx xxx xx xx" aria-label="Telefon Numarası" />
+        </div>
       </div>
-      <div class="alan-grubu">
-        <label class="alan-etiket" for="girisSifre">Şifre</label>
-        <input type="password" id="girisSifre" placeholder="1234" />
+      <div>
+        <button type="button" onclick="hesapKayitOl()">Kayıt Ol</button>
+        <button type="button" onclick="hesapGirisYap()">Giriş Yap</button>
+        <button type="button" class="ikincil-btn" onclick="sifreSifirlaAlaniAc()">Şifremi Unuttum</button>
       </div>
-      <button type="button" onclick="hesapGirisYap()">Giriş Yap</button>
-      <div id="girisMesaj" class="durum-mesaj"></div>
+
+      <div id="sifreSifirlaAlani" class="sifre-sifirla-kutu gizli">
+        <h4>Ücretsiz Şifre Yenileme</h4>
+        <p class="bilgi">Kayıtlı kullanıcı adı ve telefon numaranı eşleştirerek ücretsiz yeni şifre belirleyebilirsin.</p>
+        <div>
+          <div class="alan-grubu">
+            <label class="alan-etiket" for="sifirlaKullanici">Kullanıcı Adı</label>
+            <input type="text" id="sifirlaKullanici" placeholder="kayıtlı kullanıcı adı" aria-label="Şifre Sıfırlama Kullanıcı Adı" />
+          </div>
+          <div class="alan-grubu">
+            <label class="alan-etiket" for="sifirlaTelefon">Kayıtlı Telefon</label>
+            <input type="tel" id="sifirlaTelefon" placeholder="05xx xxx xx xx" aria-label="Kayıtlı Telefon Numarası" />
+          </div>
+          <div class="alan-grubu">
+            <label class="alan-etiket" for="sifirlaYeniSifre">Yeni Şifre</label>
+            <input type="password" id="sifirlaYeniSifre" placeholder="en az 4 karakter" aria-label="Yeni Şifre" />
+          </div>
+        </div>
+        <div>
+          <button type="button" onclick="sifreSifirlaGonder()">Şifreyi Güncelle</button>
+          <button type="button" class="ikincil-btn" onclick="sifreSifirlaAlaniKapat()">İptal</button>
+        </div>
+      </div>
     </div>
 
-    <div id="oyunAlani" class="gizli">
-      <div class="kart">
-        <div id="aktifOyuncuBilgi">Aktif Oyuncu: -</div>
-        <button type="button" class="ikincil-btn" onclick="cikisYap()">Çıkış Yap</button>
+    <div id="aktifHesapAlani" class="gizli">
+      <div class="hesap-satir">
+        <div>
+          <strong>Aktif Oyuncu:</strong> <span id="aktifKullaniciAdi">-</span>
+          <span class="bilgi" id="sunucuSenkronDurum"> • Her işlemde otomatik sunucuya kaydedilir</span>
+        </div>
+        <div>
+          <button type="button" onclick="hesapCikisYap()">Çıkış Yap</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hesapMesaj" class="durum-mesaj"></div>
+  </div>
+
+  <div class="ust-menu">
+    <button type="button" id="btnOyun" class="sekme-btn sekme-aktif" onclick="sayfaGoster('oyun')">Oyun</button>
+    <button type="button" id="btnBanka" class="sekme-btn" onclick="sayfaGoster('banka')">Banka</button>
+    <button type="button" id="btnVergi" class="sekme-btn" onclick="sayfaGoster('vergi')">Vergi Dairesi</button>
+  </div>
+
+  <div id="sayfaOyun">
+    <div class="kart">
+      <h2>Deneme Oyunu</h2>
+      <p>Gün: <strong id="gun">1</strong> | Altın: <strong id="altin">1000</strong> | Banka: <strong id="bankaBakiye">0</strong></p>
+      <p>Buğday Stoğun: <strong id="stok">0</strong></p>
+    </div>
+
+    <div class="kart">
+      <h3>Piyasa</h3>
+      <p>Buğday Fiyatı: <strong id="fiyat">13</strong> Altın</p>
+      <p class="bilgi">
+        Satışta %10 vergi kesilir. Şu an 1 satışta gelen: <strong id="netSatis">12</strong> Altın
+        (Vergi Borcuna Eklenen: <strong id="vergiTutari">1</strong>)
+      </p>
+
+      <div>
+        <button type="button" onclick="bugdayAlAdet(1)">1 Buğday Al</button>
+        <button type="button" onclick="bugdaySatAdet(1)">1 Buğday Sat</button>
       </div>
 
-      <div class="sekmeler">
-        <button type="button" onclick="sekmeAc('sayfaOyun')">Oyun</button>
-        <button type="button" onclick="sekmeAc('sayfaBanka')">Banka</button>
-        <button type="button" onclick="sekmeAc('sayfaVergi')">Vergi Dairesi</button>
+      <div>
+        <div class="alan-grubu">
+          <label class="alan-etiket" for="topluAdet">Toplu Adet</label>
+          <input type="number" id="topluAdet" min="1" value="10" aria-label="Toplu Adet" />
+        </div>
+        <button type="button" onclick="topluAl()">Toplu Al</button>
+        <button type="button" onclick="topluSat()">Toplu Sat</button>
       </div>
 
-      <div id="sayfaOyun" class="kart">
-        <h2>Oyun</h2>
-        <p class="bilgi">Altın: <strong id="oyunAltin">1000</strong> | Vergi Borcu: <strong id="oyunVergi">0</strong></p>
-        <button type="button" onclick="testKazancEkle()">Test: +50 Altın ve +10 Vergi Borcu Ekle</button>
-        <div id="oyunMesaj" class="durum-mesaj"></div>
-      </div>
+      <button type="button" id="btnYeniGun" class="gun" onclick="yeniGunBaslat()">Yeni Gün (2 Saat Bekleme)</button>
+      <button type="button" id="btnHizliGun" class="hizli-gun" onclick="hizliYeniGun()">Süreyi Beklemeden Yeni Gün (5.000 Altın)</button>
+      <div id="oyunMesaj" class="durum-mesaj"></div>
+    </div>
+  </div>
 
-      <div id="sayfaBanka" class="kart gizli">
-        <h2>Banka</h2>
-        <p>Cüzdan Altını: <strong id="bankaCuzdan">1000</strong> | Banka Kasası: <strong id="bankaKasa">0</strong></p>
+  <div id="sayfaBanka" class="gizli">
+    <div class="kart">
+      <h2>Banka</h2>
+      <p>Cüzdan Altını: <strong id="bankaCuzdan">1000</strong> | Banka Kasası: <strong id="bankaKasa">0</strong></p>
+      <div>
         <div class="alan-grubu">
           <label class="alan-etiket" for="bankaMiktar">Altın Miktarı</label>
           <input type="number" id="bankaMiktar" min="1" value="100" aria-label="Banka Miktarı" />
         </div>
         <button type="button" onclick="bankayaYatir()">Kasaya Yatır</button>
         <button type="button" onclick="bankadanCek()">Kasadan Çek</button>
-        <div id="bankaMesaj" class="durum-mesaj"></div>
       </div>
+      <div id="bankaMesaj" class="durum-mesaj"></div>
+    </div>
+  </div>
 
-      <div id="sayfaVergi" class="kart gizli">
-        <h2>Vergi Dairesi</h2>
-        <p class="bilgi">Satış işlemlerinden doğan vergiler burada takip edilir.</p>
-        <p>Toplam Oluşan Vergi: <strong id="toplamVergi">0</strong> Altın</p>
-        <p>Ödenecek Vergi Borcu: <strong id="vergiBorcu">0</strong> Altın</p>
-        <p>Mevcut Altının: <strong id="vergiAltin">1000</strong> Altın</p>
-        <div>
-          <div class="alan-grubu">
-            <label class="alan-etiket" for="vergiOdemeMiktar">Ödenecek Tutar (Altın)</label>
-            <input type="number" id="vergiOdemeMiktar" min="1" value="20" aria-label="Ödenecek Vergi Miktarı" />
-          </div>
-          <button type="button" onclick="vergiMiktarOde()">Miktar Kadar Öde</button>
-          <button type="button" class="ikincil-btn" onclick="vergiTamaminiOde()">Tüm Borcu Öde</button>
-        </div>
-        <div id="vergiMesaj" class="durum-mesaj"></div>
-      </div>
+  <div id="sayfaVergi" class="gizli">
+    <div class="kart">
+      <h2>Vergi Dairesi</h2>
+      <p class="bilgi">Satış işlemlerinden doğan vergiler burada takip edilir.</p>
+      <p>Toplam Oluşan Vergi: <strong id="toplamVergi">0</strong> Altın</p>
+      <p>Ödenecek Vergi Borcu: <strong id="vergiBorcu">0</strong> Altın</p>
+      <p>Mevcut Altının: <strong id="vergiAltin">1000</strong> Altın</p>
+
+      <button type="button" onclick="vergiOde()">Vergi Borcunu Öde</button>
+      <div id="vergiMesaj" class="durum-mesaj"></div>
     </div>
   </div>
 
   <script>
     const ANAHTAR = "denemeOyunuKayit_v1";
     const OTURUM_ANAHTARI = "denemeOyunuOturum_v1";
+    const GUNCEL_FIYAT = 13;
+    const FIYAT_SURUMU = "fiyat_13_v2";
+    const IKI_SAAT_MS = 2 * 60 * 60 * 1000;
+    const HIZLI_GUN_BEDELI = 5000;
+    const ADMIN_WHATSAPP = "905016249855";
 
-    let aktifKullanici = null;
-    let durum = {
-      altin: 1000,
-      banka: 0,
-      vergiBorcu: 0,
-      toplamVergi: 0
-    };
+    let aktifOturum = null;
+    let senkronKuyrugu = Promise.resolve();
 
-    function mesajYaz(elementId, metin, hata = false) {
-      const el = document.getElementById(elementId);
+    function guvenliSayi(deger, varsayilan) {
+      const sayi = Number(deger);
+      return Number.isFinite(sayi) ? sayi : varsayilan;
+    }
+
+    function durumNormalizeEt(veri) {
+      const varsayilan = {
+        gun: 1,
+        altin: 1000,
+        banka: 0,
+        stok: 0,
+        fiyat: GUNCEL_FIYAT,
+        toplamVergi: 0,
+        vergiBorcu: 0,
+        sonGunBitisZamani: 0,
+        fiyatSurumu: FIYAT_SURUMU
+      };
+      if (!veri || typeof veri !== "object") return varsayilan;
+      const fiyatGuncellendi = veri.fiyatSurumu === FIYAT_SURUMU;
+      return {
+        gun: Math.max(1, guvenliSayi(veri.gun, 1)),
+        altin: Math.max(0, guvenliSayi(veri.altin, 1000)),
+        banka: Math.max(0, guvenliSayi(veri.banka, 0)),
+        stok: Math.max(0, guvenliSayi(veri.stok, 0)),
+        fiyat: fiyatGuncellendi
+          ? Math.max(1, guvenliSayi(veri.fiyat, GUNCEL_FIYAT))
+          : GUNCEL_FIYAT,
+        toplamVergi: Math.max(0, guvenliSayi(veri.toplamVergi, 0)),
+        vergiBorcu: Math.max(0, guvenliSayi(veri.vergiBorcu, 0)),
+        sonGunBitisZamani: Math.max(0, guvenliSayi(veri.sonGunBitisZamani, 0)),
+        fiyatSurumu: FIYAT_SURUMU
+      };
+    }
+
+    function kayitYukle() {
+      try {
+        const ham = localStorage.getItem(ANAHTAR);
+        if (!ham) return durumNormalizeEt(null);
+        return durumNormalizeEt(JSON.parse(ham));
+      } catch (e) {
+        return durumNormalizeEt(null);
+      }
+    }
+
+    let durum = kayitYukle();
+
+    function oturumYukle() {
+      try {
+        const ham = sessionStorage.getItem(OTURUM_ANAHTARI);
+        if (!ham) return null;
+        const veri = JSON.parse(ham);
+        if (veri && veri.kullaniciAdi && veri.sifre) {
+          return { kullaniciAdi: String(veri.kullaniciAdi), sifre: String(veri.sifre) };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function oturumKaydet(oturum) {
+      aktifOturum = oturum;
+      try {
+        if (oturum) {
+          sessionStorage.setItem(OTURUM_ANAHTARI, JSON.stringify(oturum));
+        } else {
+          sessionStorage.removeItem(OTURUM_ANAHTARI);
+        }
+      } catch (e) {}
+      hesapArayuzunuGuncelle();
+    }
+
+    function hesapArayuzunuGuncelle() {
+      const girisAlani = document.getElementById("girisFormAlani");
+      const aktifAlani = document.getElementById("aktifHesapAlani");
+      const adSpan = document.getElementById("aktifKullaniciAdi");
+      if (!girisAlani || !aktifAlani) return;
+
+      if (aktifOturum) {
+        girisAlani.classList.add("gizli");
+        aktifAlani.classList.remove("gizli");
+        if (adSpan) adSpan.textContent = aktifOturum.kullaniciAdi;
+      } else {
+        girisAlani.classList.remove("gizli");
+        aktifAlani.classList.add("gizli");
+        if (adSpan) adSpan.textContent = "-";
+      }
+    }
+
+    function senkronDurumMetniYaz(metin, hataMi = false) {
+      const el = document.getElementById("sunucuSenkronDurum");
       if (!el) return;
       el.textContent = metin;
-      el.className = hata ? "durum-mesaj hata-metni" : "durum-mesaj";
+      el.style.color = hataMi ? "#f85149" : "#7ee787";
     }
 
-    function sekmeAc(sekmeId) {
-      ["sayfaOyun", "sayfaBanka", "sayfaVergi"].forEach((id) => {
-        const panel = document.getElementById(id);
-        if (panel) {
-          panel.classList.toggle("gizli", id !== sekmeId);
+    async function sunucudanVeriYenile() {
+      if (!aktifOturum) return;
+      try {
+        const yanit = await fetch("/api/giris", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kullaniciAdi: aktifOturum.kullaniciAdi,
+            sifre: aktifOturum.sifre
+          })
+        });
+        const veri = await yanit.json();
+        if (!yanit.ok) {
+          if (yanit.status === 403) {
+            mesajYaz("hesapMesaj", veri.hata || "Hesabınız engellendi.", true);
+            oturumKaydet(null);
+          }
+          return;
+        }
+        if (veri.durum) {
+          durum = durumNormalizeEt(veri.durum);
+          try {
+            localStorage.setItem(ANAHTAR, JSON.stringify(durum));
+          } catch (e) {}
+          ekraniGuncelle();
+          senkronDurumMetniYaz(" • Sunucu verileri güncel");
+        }
+      } catch (e) {}
+    }
+
+    async function sunucuyaKaydet() {
+      durum = durumNormalizeEt(durum);
+      try {
+        localStorage.setItem(ANAHTAR, JSON.stringify(durum));
+      } catch (e) {}
+
+      if (!aktifOturum) return;
+
+      const oturumAnlik = { ...aktifOturum };
+      const durumAnlik = { ...durum };
+
+      senkronKuyrugu = senkronKuyrugu.then(async () => {
+        try {
+          senkronDurumMetniYaz(" • Sunucuya yedekleniyor...");
+          const yanit = await fetch("/api/senkronize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              kullaniciAdi: oturumAnlik.kullaniciAdi,
+              sifre: oturumAnlik.sifre,
+              durum: durumAnlik
+            })
+          });
+          const veri = await yanit.json();
+          if (!yanit.ok) {
+            if (yanit.status === 403) {
+              mesajYaz("hesapMesaj", veri.hata || "Hesabınız engellendi.", true);
+              oturumKaydet(null);
+            } else {
+              senkronDurumMetniYaz(" • Sunucu kaydı beklemede", true);
+            }
+            return;
+          }
+          if (veri.durum) {
+            durum = durumNormalizeEt(veri.durum);
+            try {
+              localStorage.setItem(ANAHTAR, JSON.stringify(durum));
+            } catch (e) {}
+            ekraniGuncelle();
+          }
+          senkronDurumMetniYaz(" • Sunucuya kaydedildi");
+        } catch (e) {
+          senkronDurumMetniYaz(" • Bağlantı bekleniyor (yerel yedek alındı)", true);
         }
       });
-    }
 
-    function ekraniGuncelle() {
-      const bilgiEl = document.getElementById("aktifOyuncuBilgi");
-      if (bilgiEl) {
-        bilgiEl.textContent = "Aktif Oyuncu: " + (aktifKullanici || "-");
-      }
-      const setText = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = val;
-      };
-      setText("oyunAltin", durum.altin);
-      setText("oyunVergi", durum.vergiBorcu);
-      setText("bankaCuzdan", durum.altin);
-      setText("bankaKasa", durum.banka);
-      setText("toplamVergi", durum.toplamVergi);
-      setText("vergiBorcu", durum.vergiBorcu);
-      setText("vergiAltin", durum.altin);
+      return senkronKuyrugu;
     }
 
     function kaydet() {
-      if (!aktifKullanici) return;
-      try {
-        localStorage.setItem(`${ANAHTAR}_${aktifKullanici}`, JSON.stringify(durum));
-      } catch (e) {
-        console.error(e);
-      }
-      if (typeof sunucuyaSenkronizeEt === "function") {
-        sunucuyaSenkronizeEt();
-      }
+      return sunucuyaKaydet();
     }
 
-    function veriyiYukle(kullaniciAdi) {
+    async function hesapKayitOl() {
+      const kullaniciAdi = document.getElementById("hesapKullanici").value.trim().toLowerCase();
+      const sifre = document.getElementById("hesapSifre").value;
+      const telefon = document.getElementById("hesapTelefon").value.trim();
+      const mevcutDurum = durumNormalizeEt(durum);
+
       try {
-        const ham = localStorage.getItem(`${ANAHTAR}_${kullaniciAdi}`);
-        if (ham) {
-          const parsed = JSON.parse(ham);
-          durum = {
-            altin: Number(parsed.altin) || 0,
-            banka: Number(parsed.banka) || 0,
-            vergiBorcu: Number(parsed.vergiBorcu) || 0,
-            toplamVergi: Number(parsed.toplamVergi) || 0
-          };
+        const yanit = await fetch("/api/kayit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kullaniciAdi, sifre, telefon, durum: mevcutDurum })
+        });
+        const veri = await yanit.json();
+        if (!yanit.ok) {
+          mesajYaz("hesapMesaj", veri.hata || "Kayıt başarısız.", true);
+          return;
         }
+        durum = durumNormalizeEt(veri.durum);
+        localStorage.setItem(ANAHTAR, JSON.stringify(durum));
+        oturumKaydet({ kullaniciAdi: veri.kullaniciAdi, sifre });
+        ekraniGuncelle();
+        senkronDurumMetniYaz(" • Sunucuya kaydedildi");
+        mesajYaz("hesapMesaj", `${veri.kullaniciAdi} olarak kayıt oldun ve mevcut oyun verilerin sunucuya aktarıldı.`);
       } catch (e) {
-        console.error(e);
+        mesajYaz("hesapMesaj", "Sunucuya bağlanılamadı.", true);
       }
     }
 
     async function hesapGirisYap() {
-      const kInput = document.getElementById("girisKullanici");
-      const sInput = document.getElementById("girisSifre");
-      const kullaniciAdi = (kInput ? kInput.value : "").trim();
-      const sifre = sInput ? sInput.value : "";
-
-      if (!kullaniciAdi || !sifre) {
-        mesajYaz("girisMesaj", "Kullanıcı adı ve şifre gir.", true);
-        return;
-      }
+      const kullaniciAdi = document.getElementById("hesapKullanici").value.trim().toLowerCase();
+      const sifre = document.getElementById("hesapSifre").value;
 
       try {
         const yanit = await fetch("/api/giris", {
@@ -239,54 +498,255 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ kullaniciAdi, sifre })
         });
-        const veri = await yanit.json().catch(() => ({}));
-
+        const veri = await yanit.json();
         if (!yanit.ok) {
-          mesajYaz("girisMesaj", veri.mesaj || "Giriş başarısız.", true);
+          mesajYaz("hesapMesaj", veri.hata || "Giriş başarısız.", true);
           return;
         }
-
-        aktifKullanici = kullaniciAdi;
-        if (veri.durum) {
-          durum = {
-            altin: Number(veri.durum.altin ?? durum.altin),
-            banka: Number(veri.durum.banka ?? durum.banka),
-            vergiBorcu: Number(veri.durum.vergiBorcu ?? durum.vergiBorcu),
-            toplamVergi: Number(veri.durum.toplamVergi ?? durum.toplamVergi)
-          };
-        } else {
-          veriyiYukle(kullaniciAdi);
-        }
-
-        try {
-          sessionStorage.setItem(OTURUM_ANAHTARI, kullaniciAdi);
-        } catch (e) {}
-
-        document.getElementById("girisKarti").classList.add("gizli");
-        document.getElementById("oyunAlani").classList.remove("gizli");
+        durum = durumNormalizeEt(veri.durum);
+        localStorage.setItem(ANAHTAR, JSON.stringify(durum));
+        oturumKaydet({ kullaniciAdi: veri.kullaniciAdi, sifre });
         ekraniGuncelle();
-        mesajYaz("girisMesaj", "");
-      } catch (err) {
-        mesajYaz("girisMesaj", "Sunucuya bağlanılamadı.", true);
+        senkronDurumMetniYaz(" • Sunucu verileri güncel");
+        mesajYaz("hesapMesaj", `Hoş geldin, ${veri.kullaniciAdi}! Sunucu verilerin yüklendi.`);
+      } catch (e) {
+        mesajYaz("hesapMesaj", "Sunucuya bağlanılamadı.", true);
       }
     }
 
-    function cikisYap() {
-      aktifKullanici = null;
-      try {
-        sessionStorage.removeItem(OTURUM_ANAHTARI);
-      } catch (e) {}
-      document.getElementById("oyunAlani").classList.add("gizli");
-      document.getElementById("girisKarti").classList.remove("gizli");
+    function sifreSifirlaAlaniAc() {
+      const alan = document.getElementById("sifreSifirlaAlani");
+      const mevcutAd = document.getElementById("hesapKullanici").value.trim();
+      const mevcutTel = document.getElementById("hesapTelefon").value.trim();
+      if (mevcutAd && !document.getElementById("sifirlaKullanici").value) {
+        document.getElementById("sifirlaKullanici").value = mevcutAd;
+      }
+      if (mevcutTel && !document.getElementById("sifirlaTelefon").value) {
+        document.getElementById("sifirlaTelefon").value = mevcutTel;
+      }
+      if (alan) alan.classList.remove("gizli");
     }
 
-    function testKazancEkle() {
-      durum.altin += 50;
-      durum.vergiBorcu += 10;
-      durum.toplamVergi += 10;
+    function sifreSifirlaAlaniKapat() {
+      const alan = document.getElementById("sifreSifirlaAlani");
+      if (alan) alan.classList.add("gizli");
+    }
+
+    async function sifreSifirlaGonder() {
+      const kullaniciAdi = document.getElementById("sifirlaKullanici").value.trim().toLowerCase();
+      const telefon = document.getElementById("sifirlaTelefon").value.trim();
+      const yeniSifre = document.getElementById("sifirlaYeniSifre").value;
+
+      try {
+        const yanit = await fetch("/api/sifre-sifirla", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kullaniciAdi, telefon, yeniSifre })
+        });
+        const veri = await yanit.json();
+        if (!yanit.ok) {
+          mesajYaz("hesapMesaj", veri.hata || "Şifre yenilenemedi.", true);
+          return;
+        }
+        document.getElementById("hesapKullanici").value = kullaniciAdi;
+        document.getElementById("hesapSifre").value = "";
+        document.getElementById("sifirlaYeniSifre").value = "";
+        sifreSifirlaAlaniKapat();
+        mesajYaz("hesapMesaj", veri.mesaj || "Şifreniz yenilendi.");
+      } catch (e) {
+        mesajYaz("hesapMesaj", "Sunucuya bağlanılamadı.", true);
+      }
+    }
+
+    async function hesapCikisYap() {
+      await kaydet();
+      oturumKaydet(null);
+      mesajYaz("hesapMesaj", "Çıkış yapıldı ve son veriler sunucuya yedeklendi.");
+    }
+
+    function mesajYaz(alanId, metin, hataMi = false) {
+      const el = document.getElementById(alanId);
+      if (!el) return;
+      el.textContent = metin;
+      el.className = hataMi ? "durum-mesaj uyari-mesaj" : "durum-mesaj";
+    }
+
+    function vergiHesapla(birimFiyat) {
+      const vergi = Math.floor(birimFiyat * 0.10);
+      const net = birimFiyat - vergi;
+      return { vergi, net };
+    }
+
+    function kalanSureMs() {
+      return Math.max(0, durum.sonGunBitisZamani - Date.now());
+    }
+
+    function sureFormatla(ms) {
+      const toplamSn = Math.ceil(ms / 1000);
+      const saat = Math.floor(toplamSn / 3600);
+      const dakika = Math.floor((toplamSn % 3600) / 60);
+      const saniye = toplamSn % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${pad(saat)}:${pad(dakika)}:${pad(saniye)}`;
+    }
+
+    function sayfaGoster(sayfa) {
+      const sayfalar = {
+        oyun: { el: document.getElementById("sayfaOyun"), btn: document.getElementById("btnOyun") },
+        banka: { el: document.getElementById("sayfaBanka"), btn: document.getElementById("btnBanka") },
+        vergi: { el: document.getElementById("sayfaVergi"), btn: document.getElementById("btnVergi") }
+      };
+
+      Object.values(sayfalar).forEach(({ el, btn }) => {
+        if (el) el.classList.add("gizli");
+        if (btn) btn.classList.remove("sekme-aktif");
+      });
+
+      const hedef = sayfalar[sayfa] || sayfalar.oyun;
+      if (hedef.el) hedef.el.classList.remove("gizli");
+      if (hedef.btn) hedef.btn.classList.add("sekme-aktif");
+
+      ekraniGuncelle();
+    }
+
+    function metinYazId(id, deger) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(deger);
+    }
+
+    function ekraniGuncelle() {
+      try {
+        const { vergi, net } = vergiHesapla(durum.fiyat);
+        metinYazId("gun", durum.gun);
+        metinYazId("altin", durum.altin);
+        metinYazId("bankaBakiye", durum.banka);
+        metinYazId("stok", durum.stok);
+        metinYazId("fiyat", durum.fiyat);
+        metinYazId("netSatis", net);
+        metinYazId("vergiTutari", vergi);
+
+        metinYazId("bankaCuzdan", durum.altin);
+        metinYazId("bankaKasa", durum.banka);
+
+        metinYazId("toplamVergi", durum.toplamVergi);
+        metinYazId("vergiBorcu", durum.vergiBorcu);
+        metinYazId("vergiAltin", durum.altin);
+
+        const btnYeniGun = document.getElementById("btnYeniGun");
+        if (btnYeniGun) {
+          const kalan = kalanSureMs();
+          btnYeniGun.textContent = kalan > 0
+            ? `Yeni Gün — Kalan Süre: ${sureFormatla(kalan)}`
+            : "Yeni Gün (Tıkla — 2 Saat Sayacı Başlar)";
+        }
+      } catch (e) {}
+    }
+
+    function bugdayAlAdet(istenenAdet) {
+      const adet = Math.floor(Number(istenenAdet));
+      if (!Number.isFinite(adet) || adet <= 0) {
+        mesajYaz("oyunMesaj", "Geçerli bir adet gir.", true);
+        return;
+      }
+
+      const maxAlinabilir = Math.floor(durum.altin / durum.fiyat);
+      const gercekAdet = Math.min(adet, maxAlinabilir);
+
+      if (gercekAdet <= 0) {
+        mesajYaz("oyunMesaj", "Yeterli altının yok.", true);
+        return;
+      }
+
+      const toplamMaliyet = gercekAdet * durum.fiyat;
+      durum.altin -= toplamMaliyet;
+      durum.stok += gercekAdet;
       kaydet();
       ekraniGuncelle();
-      mesajYaz("oyunMesaj", "+50 Altın ve +10 Vergi Borcu eklendi.");
+
+      if (gercekAdet < adet) {
+        mesajYaz("oyunMesaj", `Altının ${adet} adede yetmedi; ${gercekAdet} buğday alındı.`);
+      } else {
+        mesajYaz("oyunMesaj", `${gercekAdet} buğday alındı (${toplamMaliyet} Altın).`);
+      }
+    }
+
+    function bugdaySatAdet(istenenAdet) {
+      const adet = Math.floor(Number(istenenAdet));
+      if (!Number.isFinite(adet) || adet <= 0) {
+        mesajYaz("oyunMesaj", "Geçerli bir adet gir.", true);
+        return;
+      }
+
+      const gercekAdet = Math.min(adet, durum.stok);
+      if (gercekAdet <= 0) {
+        mesajYaz("oyunMesaj", "Satacak buğday stoğun yok.", true);
+        return;
+      }
+
+      const { vergi, net } = vergiHesapla(durum.fiyat);
+      const toplamNet = gercekAdet * net;
+      const toplamIslemVergisi = gercekAdet * vergi;
+
+      durum.stok -= gercekAdet;
+      durum.altin += toplamNet;
+      durum.toplamVergi += toplamIslemVergisi;
+      durum.vergiBorcu += toplamIslemVergisi;
+      kaydet();
+      ekraniGuncelle();
+
+      if (gercekAdet < adet) {
+        mesajYaz(
+          "oyunMesaj",
+          `Stoğunda ${adet} buğday yoktu; ${gercekAdet} buğday satıldı (+${toplamNet} Altın, Vergi Borcu +${toplamIslemVergisi}).`
+        );
+      } else {
+        mesajYaz(
+          "oyunMesaj",
+          `${gercekAdet} buğday satıldı (+${toplamNet} Altın, Vergi Borcu +${toplamIslemVergisi}).`
+        );
+      }
+    }
+
+    function topluAl() {
+      const kutu = document.getElementById("topluAdet");
+      bugdayAlAdet(kutu ? kutu.value : 1);
+    }
+
+    function topluSat() {
+      const kutu = document.getElementById("topluAdet");
+      bugdaySatAdet(kutu ? kutu.value : 1);
+    }
+
+    function yeniGunBaslat() {
+      const kalan = kalanSureMs();
+      if (kalan > 0) {
+        mesajYaz("oyunMesaj", `Yeni gün için ${sureFormatla(kalan)} kaldı. İstersen 5.000 Altın ile hemen atlayabilirsin.`, true);
+        return;
+      }
+
+      durum.gun += 1;
+      const degisim = Math.floor(Math.random() * 7) - 3;
+      durum.fiyat = Math.max(1, durum.fiyat + degisim);
+      durum.sonGunBitisZamani = Date.now() + IKI_SAAT_MS;
+      kaydet();
+      ekraniGuncelle();
+      mesajYaz("oyunMesaj", `Gün ${durum.gun} başladı! Yeni fiyat: ${durum.fiyat} Altın. 2 saatlik sayaç başlatıldı.`);
+    }
+
+    function hizliYeniGun() {
+      if (durum.altin < HIZLI_GUN_BEDELI) {
+        mesajYaz("oyunMesaj", `Süreyi atlamak için ${HIZLI_GUN_BEDELI} Altın gerekiyor.`, true);
+        return;
+      }
+
+      durum.altin -= HIZLI_GUN_BEDELI;
+      durum.gun += 1;
+      const degisim = Math.floor(Math.random() * 7) - 3;
+      durum.fiyat = Math.max(1, durum.fiyat + degisim);
+      durum.sonGunBitisZamani = Date.now() + IKI_SAAT_MS;
+      kaydet();
+      ekraniGuncelle();
+      mesajYaz("oyunMesaj", `${HIZLI_GUN_BEDELI} Altın ödendi ve Gün ${durum.gun}'e geçildi! Yeni fiyat: ${durum.fiyat} Altın.`);
     }
 
     function bankayaYatir() {
@@ -296,7 +756,7 @@
         return;
       }
       if (durum.altin < miktar) {
-        mesajYaz("bankaMesaj", "Yeterli altın yok.", true);
+        mesajYaz("bankaMesaj", "Cüzdanında yeterli altın yok.", true);
         return;
       }
       durum.altin -= miktar;
@@ -323,41 +783,7 @@
       mesajYaz("bankaMesaj", `${miktar} Altın banka kasasından çekildi.`);
     }
 
-    function vergiMiktarOde() {
-      const kutu = document.getElementById("vergiOdemeMiktar");
-      const istenen = Math.floor(Number(kutu ? kutu.value : 0));
-
-      if (!Number.isFinite(istenen) || istenen <= 0) {
-        mesajYaz("vergiMesaj", "Geçerli ve sıfırdan büyük bir tutar gir.", true);
-        return;
-      }
-
-      if (durum.vergiBorcu <= 0) {
-        mesajYaz("vergiMesaj", "Ödenecek vergi borcun bulunmuyor.");
-        return;
-      }
-
-      if (durum.altin <= 0) {
-        mesajYaz("vergiMesaj", "Vergi ödemek için altının yok.", true);
-        return;
-      }
-
-      const odenecek = Math.min(istenen, durum.vergiBorcu, durum.altin);
-      durum.altin -= odenecek;
-      durum.vergiBorcu -= odenecek;
-      kaydet();
-      ekraniGuncelle();
-
-      if (odenecek < istenen) {
-        mesajYaz("vergiMesaj", `${odenecek} Altın ödendi. Kalan vergi borcu: ${durum.vergiBorcu} Altın.`);
-      } else if (durum.vergiBorcu === 0) {
-        mesajYaz("vergiMesaj", `${odenecek} Altın vergi borcu ödendi. Borcun tamamen kapandı.`);
-      } else {
-        mesajYaz("vergiMesaj", `${odenecek} Altın ödendi. Kalan vergi borcu: ${durum.vergiBorcu} Altın.`);
-      }
-    }
-
-    function vergiTamaminiOde() {
+    function vergiOde() {
       if (durum.vergiBorcu <= 0) {
         mesajYaz("vergiMesaj", "Ödenecek vergi borcun bulunmuyor.");
         return;
@@ -379,6 +805,59 @@
       } else {
         mesajYaz("vergiMesaj", `${odenecek} Altın ödendi. Kalan vergi borcu: ${durum.vergiBorcu} Altın.`);
       }
+    }
+
+    function adminWhatsappAc() {
+      const mesaj = encodeURIComponent("Merhaba Admin, oyun hakkında destek almak istiyorum.");
+      window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${mesaj}`, "_blank", "noopener,noreferrer");
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && aktifOturum) {
+        kaydet();
+      } else if (document.visibilityState === "visible" && aktifOturum) {
+        sunucudanVeriYenile();
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (aktifOturum) {
+        try {
+          localStorage.setItem(ANAHTAR, JSON.stringify(durumNormalizeEt(durum)));
+        } catch (e) {}
+        const payload = JSON.stringify({
+          kullaniciAdi: aktifOturum.kullaniciAdi,
+          sifre: aktifOturum.sifre,
+          durum: durumNormalizeEt(durum)
+        });
+        if (navigator.sendBeacon) {
+          const blob = new Blob([payload], { type: "application/json" });
+          navigator.sendBeacon("/api/senkronize", blob);
+        }
+      }
+    });
+
+    setInterval(() => {
+      const btnYeniGun = document.getElementById("btnYeniGun");
+      if (btnYeniGun) {
+        const kalan = kalanSureMs();
+        btnYeniGun.textContent = kalan > 0
+          ? `Yeni Gün — Kalan Süre: ${sureFormatla(kalan)}`
+          : "Yeni Gün (Tıkla — 2 Saat Sayacı Başlar)";
+      }
+    }, 1000);
+
+    setInterval(() => {
+      if (aktifOturum && document.visibilityState === "visible") {
+        sunucudanVeriYenile();
+      }
+    }, 10000);
+
+    aktifOturum = oturumYukle();
+    hesapArayuzunuGuncelle();
+    ekraniGuncelle();
+    if (aktifOturum) {
+      sunucudanVeriYenile();
     }
   </script>
 </body>
