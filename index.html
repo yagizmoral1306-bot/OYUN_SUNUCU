@@ -377,6 +377,36 @@
       el.style.color = hataMi ? "#f85149" : "#7ee787";
     }
 
+    async function sunucudanVeriYenile() {
+      if (!aktifOturum) return;
+      try {
+        const yanit = await fetch("/api/giris", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kullaniciAdi: aktifOturum.kullaniciAdi,
+            sifre: aktifOturum.sifre
+          })
+        });
+        const veri = await yanit.json();
+        if (!yanit.ok) {
+          if (yanit.status === 403) {
+            mesajYaz("hesapMesaj", veri.hata || "Hesabınız engellendi.", true);
+            oturumKaydet(null);
+          }
+          return;
+        }
+        if (veri.durum) {
+          durum = durumNormalizeEt(veri.durum);
+          try {
+            localStorage.setItem(ANAHTAR, JSON.stringify(durum));
+          } catch (e) {}
+          ekraniGuncelle();
+          senkronDurumMetniYaz(" • Sunucu verileri güncel");
+        }
+      } catch (e) {}
+    }
+
     async function sunucuyaKaydet() {
       durum = durumNormalizeEt(durum);
       try {
@@ -785,6 +815,8 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden" && aktifOturum) {
         kaydet();
+      } else if (document.visibilityState === "visible" && aktifOturum) {
+        sunucudanVeriYenile();
       }
     });
 
@@ -815,9 +847,18 @@
       }
     }, 1000);
 
+    setInterval(() => {
+      if (aktifOturum && document.visibilityState === "visible") {
+        sunucudanVeriYenile();
+      }
+    }, 10000);
+
     aktifOturum = oturumYukle();
     hesapArayuzunuGuncelle();
     ekraniGuncelle();
+    if (aktifOturum) {
+      sunucudanVeriYenile();
+    }
   </script>
 </body>
 </html>
