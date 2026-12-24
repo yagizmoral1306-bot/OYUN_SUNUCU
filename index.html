@@ -49,7 +49,7 @@
     .hesap-satir {
       display: flex;
       flex-wrap: wrap;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
@@ -190,10 +190,9 @@
       <div class="hesap-satir">
         <div>
           <strong>Aktif Oyuncu:</strong> <span id="aktifKullaniciAdi">-</span>
-          <span class="bilgi" id="sunucuSenkronDurum"> • Sunucuya bağlı</span>
+          <span class="bilgi" id="sunucuSenkronDurum"> • Her işlemde otomatik sunucuya kaydedilir</span>
         </div>
         <div>
-          <button type="button" onclick="sunucuyaKaydet(true)">Sunucuya Kaydet</button>
           <button type="button" onclick="hesapCikisYap()">Çıkış Yap</button>
         </div>
       </div>
@@ -282,6 +281,7 @@
     const ADMIN_WHATSAPP = "905016249855";
 
     let aktifOturum = null;
+    let senkronKuyrugu = Promise.resolve();
 
     function guvenliSayi(deger, varsayilan) {
       const sayi = Number(deger);
@@ -370,49 +370,64 @@
       }
     }
 
-    async function sunucuyaKaydet(bilgiMesajiGoster = false) {
+    function senkronDurumMetniYaz(metin, hataMi = false) {
+      const el = document.getElementById("sunucuSenkronDurum");
+      if (!el) return;
+      el.textContent = metin;
+      el.style.color = hataMi ? "#f85149" : "#7ee787";
+    }
+
+    async function sunucuyaKaydet() {
+      durum = durumNormalizeEt(durum);
       try {
         localStorage.setItem(ANAHTAR, JSON.stringify(durum));
       } catch (e) {}
 
       if (!aktifOturum) return;
 
-      try {
-        const yanit = await fetch("/api/senkronize", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            kullaniciAdi: aktifOturum.kullaniciAdi,
-            sifre: aktifOturum.sifre,
-            durum
-          })
-        });
-        const veri = await yanit.json();
-        if (!yanit.ok) {
-          if (yanit.status === 403) {
-            mesajYaz("hesapMesaj", veri.hata || "Hesabınız engellendi.", true);
-            oturumKaydet(null);
-          } else if (bilgiMesajiGoster) {
-            mesajYaz("hesapMesaj", veri.hata || "Sunucuya kaydedilemedi.", true);
+      const oturumAnlik = { ...aktifOturum };
+      const durumAnlik = { ...durum };
+
+      senkronKuyrugu = senkronKuyrugu.then(async () => {
+        try {
+          senkronDurumMetniYaz(" • Sunucuya yedekleniyor...");
+          const yanit = await fetch("/api/senkronize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              kullaniciAdi: oturumAnlik.kullaniciAdi,
+              sifre: oturumAnlik.sifre,
+              durum: durumAnlik
+            })
+          });
+          const veri = await yanit.json();
+          if (!yanit.ok) {
+            if (yanit.status === 403) {
+              mesajYaz("hesapMesaj", veri.hata || "Hesabınız engellendi.", true);
+              oturumKaydet(null);
+            } else {
+              senkronDurumMetniYaz(" • Sunucu kaydı beklemede", true);
+            }
+            return;
           }
-          return;
+          if (veri.durum) {
+            durum = durumNormalizeEt(veri.durum);
+            try {
+              localStorage.setItem(ANAHTAR, JSON.stringify(durum));
+            } catch (e) {}
+            ekraniGuncelle();
+          }
+          senkronDurumMetniYaz(" • Sunucuya kaydedildi");
+        } catch (e) {
+          senkronDurumMetniYaz(" • Bağlantı bekleniyor (yerel yedek alındı)", true);
         }
-        if (veri.durum) {
-          durum = durumNormalizeEt(veri.durum);
-          ekraniGuncelle();
-        }
-        if (bilgiMesajiGoster) {
-          mesajYaz("hesapMesaj", "Veriler sunucuya kaydedildi.");
-        }
-      } catch (e) {
-        if (bilgiMesajiGoster) {
-          mesajYaz("hesapMesaj", "Sunucuya bağlanılamadı.", true);
-        }
-      }
+      });
+
+      return senkronKuyrugu;
     }
 
     function kaydet() {
-      sunucuyaKaydet(false);
+      return sunucuyaKaydet();
     }
 
     async function hesapKayitOl() {
@@ -436,6 +451,7 @@
         localStorage.setItem(ANAHTAR, JSON.stringify(durum));
         oturumKaydet({ kullaniciAdi: veri.kullaniciAdi, sifre });
         ekraniGuncelle();
+        senkronDurumMetniYaz(" • Sunucuya kaydedildi");
         mesajYaz("hesapMesaj", `${veri.kullaniciAdi} olarak kayıt oldun ve mevcut oyun verilerin sunucuya aktarıldı.`);
       } catch (e) {
         mesajYaz("hesapMesaj", "Sunucuya bağlanılamadı.", true);
@@ -461,6 +477,7 @@
         localStorage.setItem(ANAHTAR, JSON.stringify(durum));
         oturumKaydet({ kullaniciAdi: veri.kullaniciAdi, sifre });
         ekraniGuncelle();
+        senkronDurumMetniYaz(" • Sunucu verileri güncel");
         mesajYaz("hesapMesaj", `Hoş geldin, ${veri.kullaniciAdi}! Sunucu verilerin yüklendi.`);
       } catch (e) {
         mesajYaz("hesapMesaj", "Sunucuya bağlanılamadı.", true);
@@ -511,9 +528,10 @@
       }
     }
 
-    function hesapCikisYap() {
+    async function hesapCikisYap() {
+      await kaydet();
       oturumKaydet(null);
-      mesajYaz("hesapMesaj", "Çıkış yapıldı.");
+      mesajYaz("hesapMesaj", "Çıkış yapıldı ve son veriler sunucuya yedeklendi.");
     }
 
     function mesajYaz(alanId, metin, hataMi = false) {
@@ -763,6 +781,29 @@
       const mesaj = encodeURIComponent("Merhaba Admin, oyun hakkında destek almak istiyorum.");
       window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${mesaj}`, "_blank", "noopener,noreferrer");
     }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && aktifOturum) {
+        kaydet();
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (aktifOturum) {
+        try {
+          localStorage.setItem(ANAHTAR, JSON.stringify(durumNormalizeEt(durum)));
+        } catch (e) {}
+        const payload = JSON.stringify({
+          kullaniciAdi: aktifOturum.kullaniciAdi,
+          sifre: aktifOturum.sifre,
+          durum: durumNormalizeEt(durum)
+        });
+        if (navigator.sendBeacon) {
+          const blob = new Blob([payload], { type: "application/json" });
+          navigator.sendBeacon("/api/senkronize", blob);
+        }
+      }
+    });
 
     setInterval(() => {
       const btnYeniGun = document.getElementById("btnYeniGun");
