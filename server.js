@@ -208,10 +208,20 @@ function sifreDogruMu(oyuncu, sifre) {
 }
 
 function adminYetkiKontrol(req, res, next) {
+  const authHeader = req.headers["authorization"];
+  const bearerToken =
+    authHeader && String(authHeader).startsWith("Bearer ")
+      ? String(authHeader).slice(7).trim()
+      : null;
+
   const anahtar =
     req.headers["x-admin-key"] ||
+    bearerToken ||
     req.query.adminKey ||
-    (req.body && req.body.adminKey);
+    req.query.sifre ||
+    req.query.key ||
+    (req.body && (req.body.adminKey || req.body.sifre || req.body.key));
+
   if (!anahtar || String(anahtar) !== String(ADMIN_KEY)) {
     return res.status(401).json({ ok: false, hata: "Gecersiz admin anahtari" });
   }
@@ -272,6 +282,17 @@ function oyunculariBicimlendir(kullanicilarObj) {
   return { liste, cokluIp };
 }
 
+async function ozetYanitiOlustur(res) {
+  const doc = await veriyiGetir();
+  const { liste, cokluIp } = oyunculariBicimlendir(doc.kullanicilar);
+  return res.json({
+    ok: true,
+    oyuncular: liste,
+    cokluIp,
+    islemLoglari: doc.islemLoglari || []
+  });
+}
+
 app.use(express.static(__dirname));
 
 app.get("/", (req, res) => {
@@ -288,6 +309,22 @@ app.get("/panel-yagiz", (req, res) => {
     return res.sendFile(adminYolu);
   }
   res.status(404).send("admin.html bulunamadi.");
+});
+
+app.get("/ozet", adminYetkiKontrol, async (req, res) => {
+  try {
+    await ozetYanitiOlustur(res);
+  } catch (err) {
+    res.status(500).json({ ok: false, hata: err.message });
+  }
+});
+
+app.get("/api/admin/ozet", adminYetkiKontrol, async (req, res) => {
+  try {
+    await ozetYanitiOlustur(res);
+  } catch (err) {
+    res.status(500).json({ ok: false, hata: err.message });
+  }
 });
 
 app.post("/api/kayit", async (req, res) => {
@@ -474,14 +511,7 @@ app.post("/api/senkronize", async (req, res) => {
 
 app.get("/api/admin/veriler", adminYetkiKontrol, async (req, res) => {
   try {
-    const doc = await veriyiGetir();
-    const { liste, cokluIp } = oyunculariBicimlendir(doc.kullanicilar);
-    res.json({
-      ok: true,
-      oyuncular: liste,
-      cokluIp,
-      islemLoglari: doc.islemLoglari || []
-    });
+    await ozetYanitiOlustur(res);
   } catch (err) {
     res.status(500).json({ ok: false, hata: err.message });
   }
